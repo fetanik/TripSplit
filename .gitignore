@@ -6,6 +6,9 @@
 # dotenv files
 .env
 
+# Uploaded trip covers
+TripSplit.Api/wwwroot/uploads/
+
 # User-specific files
 *.rsuser
 *.suo

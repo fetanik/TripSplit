@@ -8,23 +8,23 @@
     <VerticalStackLayout
         HorizontalOptions="Center"
         VerticalOptions="Center"
-        Spacing="18">
+        Spacing="14">
 
         <Label
             Text="TripSplit"
+            Style="{StaticResource PageTitle}"
             FontSize="40"
-            FontAttributes="Bold"
-            HorizontalOptions="Center" />
+            HorizontalTextAlignment="Center" />
 
         <ActivityIndicator
             IsRunning="True"
-            WidthRequest="40"
-            HeightRequest="40" />
+            WidthRequest="36"
+            HeightRequest="36" />
 
         <Label
             Text="Завантаження..."
-            Opacity="0.6"
-            HorizontalOptions="Center" />
+            Style="{StaticResource SecondaryLabel}"
+            HorizontalTextAlignment="Center" />
 
     </VerticalStackLayout>
 

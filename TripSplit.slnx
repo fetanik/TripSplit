@@ -1,4 +1,6 @@
 <Solution>
   <Project Path="TripSplit.Api/TripSplit.Api.csproj" />
+  <Project Path="TripSplit.Api.Tests/TripSplit.Api.Tests.csproj" />
+  <Project Path="TripSplit.DevSeed/TripSplit.DevSeed.csproj" />
   <Project Path="TripSplit.Mobile/TripSplit.Mobile.csproj" />
 </Solution>

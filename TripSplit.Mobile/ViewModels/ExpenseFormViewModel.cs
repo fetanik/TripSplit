@@ -153,7 +153,7 @@ public class ExpenseFormViewModel : BaseViewModel
         {
             await Shell.Current.DisplayAlertAsync(
                 "Помилка",
-                $"Не вдалося завантажити форму: {ex.Message}",
+                UiErrors.ForUser(ex, "Не вдалося завантажити форму."),
                 "OK");
         }
         finally
@@ -419,8 +419,8 @@ public class ExpenseFormViewModel : BaseViewModel
             await Shell.Current.DisplayAlertAsync(
                 "Помилка",
                 IsEditMode
-                    ? $"Не вдалося оновити витрату: {ex.Message}"
-                    : $"Не вдалося створити витрату: {ex.Message}",
+                    ? UiErrors.ForUser(ex, "Не вдалося оновити витрату.")
+                    : UiErrors.ForUser(ex, "Не вдалося створити витрату."),
                 "OK");
         }
         finally

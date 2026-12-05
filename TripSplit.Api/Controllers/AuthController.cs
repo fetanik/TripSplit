@@ -1,4 +1,5 @@
 using System.IdentityModel.Tokens.Jwt;
+using System.Net.Mail;
 using System.Security.Claims;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
@@ -18,12 +19,17 @@ public class AuthController : ControllerBase
     private readonly IConfiguration
         _configuration;
 
+    private readonly ILogger<AuthController>
+        _logger;
+
     public AuthController(
         UserManager<ApplicationUser> userManager,
-        IConfiguration configuration)
+        IConfiguration configuration,
+        ILogger<AuthController> logger)
     {
         _userManager = userManager;
         _configuration = configuration;
+        _logger = logger;
     }
 
     // POST: api/auth/register
@@ -46,10 +52,11 @@ public class AuthController : ControllerBase
                 "Введіть ім'я користувача.");
         }
 
-        if (string.IsNullOrWhiteSpace(email))
+        if (string.IsNullOrWhiteSpace(email) ||
+            !IsValidEmail(email))
         {
             return BadRequest(
-                "Введіть електронну адресу.");
+                "Введіть електронну пошту у правильному форматі.");
         }
 
         if (string.IsNullOrWhiteSpace(
@@ -66,7 +73,7 @@ public class AuthController : ControllerBase
         if (existingUser is not null)
         {
             return BadRequest(
-                "Користувач із такою електронною адресою вже існує.");
+                "Ця електронна пошта вже використовується.");
         }
 
         var user =
@@ -77,25 +84,83 @@ public class AuthController : ControllerBase
                 DisplayName = displayName
             };
 
-        var result =
-            await _userManager.CreateAsync(
-                user,
-                request.Password);
+        IdentityResult result;
+
+        try
+        {
+            result =
+                await _userManager.CreateAsync(
+                    user,
+                    request.Password);
+        }
+        catch (Exception exception)
+        {
+            _logger.LogError(
+                exception,
+                "Registration failed for {Email}",
+                email);
+
+            return StatusCode(
+                StatusCodes.Status500InternalServerError,
+                "Не вдалося створити акаунт. Спробуйте ще раз.");
+        }
 
         if (!result.Succeeded)
         {
-            var errors =
+            _logger.LogWarning(
+                "Registration rejected for {Email}: {Codes}",
+                email,
                 string.Join(
-                    Environment.NewLine,
-                    result.Errors.Select(
-                        error =>
-                            error.Description));
+                    ",",
+                    result.Errors.Select(error => error.Code)));
 
-            return BadRequest(errors);
+            return BadRequest(
+                string.Join(
+                    " ",
+                    result.Errors.Select(DescribeIdentityError)));
         }
 
         return Ok(
             CreateAuthResponse(user));
+    }
+
+    private static bool IsValidEmail(string email)
+    {
+        try
+        {
+            var address = new MailAddress(email);
+            return address.Address.Equals(
+                       email,
+                       StringComparison.OrdinalIgnoreCase) &&
+                   address.Host.Contains('.', StringComparison.Ordinal);
+        }
+        catch (FormatException)
+        {
+            return false;
+        }
+    }
+
+    private static string DescribeIdentityError(IdentityError error)
+    {
+        return error.Code switch
+        {
+            "PasswordTooShort" =>
+                "Пароль має містити щонайменше 6 символів.",
+            "PasswordRequiresDigit" =>
+                "Пароль має містити хоча б одну цифру.",
+            "PasswordRequiresLower" =>
+                "Пароль має містити хоча б одну малу літеру.",
+            "PasswordRequiresUpper" =>
+                "Пароль має містити хоча б одну велику літеру.",
+            "PasswordRequiresNonAlphanumeric" =>
+                "Пароль має містити хоча б один спеціальний символ.",
+            "DuplicateUserName" or "DuplicateEmail" =>
+                "Ця електронна пошта вже використовується.",
+            "InvalidEmail" or "InvalidUserName" =>
+                "Введіть електронну пошту у правильному форматі.",
+            _ =>
+                "Не вдалося створити акаунт. Перевірте введені дані."
+        };
     }
 
     // POST: api/auth/login

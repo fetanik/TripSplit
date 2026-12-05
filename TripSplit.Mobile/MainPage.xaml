@@ -1,90 +1,222 @@
 ﻿<?xml version="1.0" encoding="utf-8" ?>
-
 <ContentPage
     x:Class="TripSplit.MainPage"
+    x:Name="Page"
     xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
     xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+    xmlns:chrome="clr-namespace:TripSplit.Views"
+    xmlns:views="clr-namespace:TripSplit.Views"
+    Shell.NavBarIsVisible="False"
+    Shell.TabBarIsVisible="False"
+    BackgroundColor="#F6F5F1"
     Title="Мої подорожі">
 
-    <ContentPage.ToolbarItems>
+    <ContentPage.Resources>
+        <DataTemplate x:Key="TripCard">
+            <Border
+                Style="{StaticResource Card}"
+                Padding="0"
+                Margin="0,0,16,16"
+                StrokeShape="RoundRectangle 20">
+                <Border.GestureRecognizers>
+                    <TapGestureRecognizer
+                        Command="{Binding Source={x:Reference Page}, Path=BindingContext.OpenTripCommand}"
+                        CommandParameter="{Binding .}" />
+                </Border.GestureRecognizers>
+                <Grid RowDefinitions="190,Auto">
+                    <Grid>
+                        <Image Source="{Binding CoverImage}" Aspect="AspectFill" HeightRequest="190" />
+                        <Border
+                            Margin="14"
+                            Padding="10,6"
+                            HorizontalOptions="Start"
+                            VerticalOptions="Start"
+                            StrokeThickness="0"
+                            BackgroundColor="#DCF6EB"
+                            StrokeShape="RoundRectangle 20">
+                            <Border.Triggers>
+                                <DataTrigger TargetType="Border" Binding="{Binding StatusText}" Value="Запланована">
+                                    <Setter Property="BackgroundColor" Value="#E8EDFF" />
+                                </DataTrigger>
+                                <DataTrigger TargetType="Border" Binding="{Binding StatusText}" Value="Завершена">
+                                    <Setter Property="BackgroundColor" Value="#EEF0F1" />
+                                </DataTrigger>
+                            </Border.Triggers>
+                            <Label FontSize="11" FontFamily="OpenSansSemibold" Text="{Binding StatusText}" TextColor="#087451">
+                                <Label.Triggers>
+                                    <DataTrigger TargetType="Label" Binding="{Binding StatusText}" Value="Запланована">
+                                        <Setter Property="TextColor" Value="#2949AA" />
+                                    </DataTrigger>
+                                    <DataTrigger TargetType="Label" Binding="{Binding StatusText}" Value="Завершена">
+                                        <Setter Property="TextColor" Value="#606B79" />
+                                    </DataTrigger>
+                                </Label.Triggers>
+                            </Label>
+                        </Border>
+                    </Grid>
+                    <VerticalStackLayout Grid.Row="1" Padding="18,16,18,18" Spacing="8">
+                        <HorizontalStackLayout Spacing="6">
+                            <views:LineIcon Name="pin" IconColor="#3157D5" WidthRequest="14" HeightRequest="14" VerticalOptions="Center" />
+                            <Label Text="{Binding Destination}" TextColor="#3157D5" FontSize="12" FontFamily="OpenSansSemibold" LineBreakMode="TailTruncation" />
+                        </HorizontalStackLayout>
+                        <Label Text="{Binding Name}" FontSize="18" FontFamily="OpenSansSemibold" TextColor="#10213B" LineBreakMode="WordWrap" />
+                        <HorizontalStackLayout Spacing="6">
+                            <views:LineIcon Name="calendar" IconColor="#707B8B" WidthRequest="14" HeightRequest="14" VerticalOptions="Center" />
+                            <Label Text="{Binding DateRangeText}" TextColor="#707B8B" FontSize="12" />
+                        </HorizontalStackLayout>
+                    </VerticalStackLayout>
+                </Grid>
+            </Border>
+        </DataTemplate>
+    </ContentPage.Resources>
 
-        <ToolbarItem
-            Text="Вийти"
-            Command="{Binding LogoutCommand}" />
+    <chrome:TripChrome x:Name="Chrome" LogoutCommand="{Binding LogoutCommand}" Section="trips">
+        <ScrollView>
+            <VerticalStackLayout x:Name="ContentHost" Padding="36,8,36,40" Spacing="18">
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
+                    <VerticalStackLayout Grid.Column="0" Spacing="6" VerticalOptions="Center">
+                        <Label Text="ВАШІ ПРИГОДИ" Style="{StaticResource Eyebrow}" />
+                        <Label x:Name="Heading" Text="Мої подорожі" Style="{StaticResource PageTitle}" LineBreakMode="WordWrap" />
+                        <Label Text="Усі плани, компанія та спільні витрати в одному місці." Style="{StaticResource SecondaryLabel}" LineBreakMode="WordWrap" />
+                    </VerticalStackLayout>
+                    <Button
+                        Grid.Column="1"
+                        Text="+ Нова подорож"
+                        Style="{StaticResource PrimaryButton}"
+                        Padding="14,0"
+                        FontSize="13"
+                        HeightRequest="40"
+                        HorizontalOptions="End"
+                        VerticalOptions="Center"
+                        Command="{Binding AddTripCommand}" />
+                </Grid>
 
-    </ContentPage.ToolbarItems>
-
-    <Grid
-        Padding="24"
-        RowDefinitions="Auto,*">
-
-        <Button
-            Text="+ Нова подорож"
-            HorizontalOptions="End"
-            Margin="0,0,0,20"
-            Command="{Binding AddTripCommand}" />
-
-        <CollectionView
-            Grid.Row="1"
-            ItemsSource="{Binding Trips}"
-            SelectedItem="{Binding SelectedTrip, Mode=TwoWay}"
-            SelectionMode="Single">
-
-            <CollectionView.EmptyView>
-
-                <Label
-                    Text="Подорожей поки немає"
-                    HorizontalOptions="Center"
-                    VerticalOptions="Center" />
-
-            </CollectionView.EmptyView>
-
-            <CollectionView.ItemTemplate>
-
-                <DataTemplate>
-
-                    <Border
-                        Padding="16"
-                        Margin="0,0,0,12"
-                        StrokeThickness="1">
-
-                        <VerticalStackLayout
-                            Spacing="6">
-
-                            <Label
-                                Text="{Binding Name}"
-                                FontSize="20"
-                                FontAttributes="Bold" />
-
-                            <Label
-                                Text="{Binding Destination}"
-                                FontSize="16" />
-
-                            <HorizontalStackLayout
-                                Spacing="5">
-
-                                <Label
-                                    Text="{Binding StartDate,
-                                        StringFormat='{0:dd.MM.yyyy}'}" />
-
-                                <Label Text="—" />
-
-                                <Label
-                                    Text="{Binding EndDate,
-                                        StringFormat='{0:dd.MM.yyyy}'}" />
-
-                            </HorizontalStackLayout>
-
+                <Border Style="{StaticResource Card}" Padding="18,16">
+                    <Grid
+                        x:Name="StatsGrid"
+                        ColumnDefinitions="*,*,*,*"
+                        ColumnSpacing="16"
+                        RowDefinitions="Auto"
+                        RowSpacing="14">
+                        <HorizontalStackLayout x:Name="StatCurrent" Spacing="12" VerticalOptions="Center">
+                            <Border BackgroundColor="#EDF0FC" StrokeThickness="0" WidthRequest="39" HeightRequest="39" StrokeShape="RoundRectangle 12">
+                                <views:LineIcon Name="plane" IconColor="#3157D5" WidthRequest="18" HeightRequest="18" HorizontalOptions="Center" VerticalOptions="Center" />
+                            </Border>
+                            <VerticalStackLayout VerticalOptions="Center">
+                                <Label Text="{Binding CurrentCount}" FontFamily="OpenSansSemibold" FontSize="16" />
+                                <Label Text="зараз у дорозі" Style="{StaticResource SecondaryLabel}" FontSize="11" />
+                            </VerticalStackLayout>
+                        </HorizontalStackLayout>
+                        <HorizontalStackLayout x:Name="StatUpcoming" Grid.Column="1" Spacing="12" VerticalOptions="Center">
+                            <Border BackgroundColor="#E9F5F0" StrokeThickness="0" WidthRequest="39" HeightRequest="39" StrokeShape="RoundRectangle 12">
+                                <views:LineIcon Name="calendar" IconColor="#168B67" WidthRequest="18" HeightRequest="18" HorizontalOptions="Center" VerticalOptions="Center" />
+                            </Border>
+                            <VerticalStackLayout VerticalOptions="Center">
+                                <Label Text="{Binding UpcomingCount}" FontFamily="OpenSansSemibold" FontSize="16" />
+                                <Label Text="заплановані" Style="{StaticResource SecondaryLabel}" FontSize="11" />
+                            </VerticalStackLayout>
+                        </HorizontalStackLayout>
+                        <HorizontalStackLayout x:Name="StatPast" Grid.Column="2" Spacing="12" VerticalOptions="Center">
+                            <Border BackgroundColor="#FDEFEC" StrokeThickness="0" WidthRequest="39" HeightRequest="39" StrokeShape="RoundRectangle 12">
+                                <views:LineIcon Name="check" IconColor="#E75B4F" WidthRequest="18" HeightRequest="18" HorizontalOptions="Center" VerticalOptions="Center" />
+                            </Border>
+                            <VerticalStackLayout VerticalOptions="Center">
+                                <Label Text="{Binding PastCount}" FontFamily="OpenSansSemibold" FontSize="16" />
+                                <Label Text="завершені" Style="{StaticResource SecondaryLabel}" FontSize="11" />
+                            </VerticalStackLayout>
+                        </HorizontalStackLayout>
+                        <VerticalStackLayout x:Name="StatNext" Grid.Column="3" IsVisible="{Binding HasNextTrip}" VerticalOptions="Center" Spacing="2">
+                            <Label Text="Наступна" FontSize="11" TextColor="#536074" />
+                            <Label Text="{Binding NextTripLine}" FontFamily="OpenSansSemibold" FontSize="13" LineBreakMode="WordWrap" />
                         </VerticalStackLayout>
+                    </Grid>
+                </Border>
 
-                    </Border>
+                <Border
+                    x:Name="FilterBar"
+                    BackgroundColor="#EBEAE6"
+                    StrokeThickness="0"
+                    StrokeShape="RoundRectangle 13"
+                    Padding="4"
+                    HorizontalOptions="Start"
+                    VerticalOptions="Start">
+                    <Grid
+                        x:Name="FilterGrid"
+                        ColumnDefinitions="Auto,Auto,Auto"
+                        ColumnSpacing="4"
+                        HorizontalOptions="Start"
+                        VerticalOptions="Start">
+                        <Button x:Name="FilterCurrent" Grid.Column="0" Text="Поточні" Command="{Binding ShowCurrentCommand}" CornerRadius="10" FontSize="12" FontFamily="OpenSansSemibold" Padding="14,0" HeightRequest="36" MinimumHeightRequest="36" MinimumWidthRequest="0" HorizontalOptions="Fill" VerticalOptions="Center">
+                            <Button.Triggers>
+                                <DataTrigger TargetType="Button" Binding="{Binding IsCurrentFilter}" Value="True">
+                                    <Setter Property="BackgroundColor" Value="White" />
+                                    <Setter Property="TextColor" Value="#10213B" />
+                                </DataTrigger>
+                                <DataTrigger TargetType="Button" Binding="{Binding IsCurrentFilter}" Value="False">
+                                    <Setter Property="BackgroundColor" Value="Transparent" />
+                                    <Setter Property="TextColor" Value="#717A87" />
+                                </DataTrigger>
+                            </Button.Triggers>
+                        </Button>
+                        <Button x:Name="FilterUpcoming" Grid.Column="1" Text="Майбутні" Command="{Binding ShowUpcomingCommand}" CornerRadius="10" FontSize="12" FontFamily="OpenSansSemibold" Padding="14,0" HeightRequest="36" MinimumHeightRequest="36" MinimumWidthRequest="0" HorizontalOptions="Fill" VerticalOptions="Center">
+                            <Button.Triggers>
+                                <DataTrigger TargetType="Button" Binding="{Binding IsUpcomingFilter}" Value="True">
+                                    <Setter Property="BackgroundColor" Value="White" />
+                                    <Setter Property="TextColor" Value="#10213B" />
+                                </DataTrigger>
+                                <DataTrigger TargetType="Button" Binding="{Binding IsUpcomingFilter}" Value="False">
+                                    <Setter Property="BackgroundColor" Value="Transparent" />
+                                    <Setter Property="TextColor" Value="#717A87" />
+                                </DataTrigger>
+                            </Button.Triggers>
+                        </Button>
+                        <Button x:Name="FilterPast" Grid.Column="2" Text="Завершені" Command="{Binding ShowPastCommand}" CornerRadius="10" FontSize="12" FontFamily="OpenSansSemibold" Padding="14,0" HeightRequest="36" MinimumHeightRequest="36" MinimumWidthRequest="0" HorizontalOptions="Fill" VerticalOptions="Center">
+                            <Button.Triggers>
+                                <DataTrigger TargetType="Button" Binding="{Binding IsPastFilter}" Value="True">
+                                    <Setter Property="BackgroundColor" Value="White" />
+                                    <Setter Property="TextColor" Value="#10213B" />
+                                </DataTrigger>
+                                <DataTrigger TargetType="Button" Binding="{Binding IsPastFilter}" Value="False">
+                                    <Setter Property="BackgroundColor" Value="Transparent" />
+                                    <Setter Property="TextColor" Value="#717A87" />
+                                </DataTrigger>
+                            </Button.Triggers>
+                        </Button>
+                    </Grid>
+                </Border>
 
-                </DataTemplate>
+                <ActivityIndicator IsRunning="{Binding IsBusy}" IsVisible="{Binding IsBusy}" HorizontalOptions="Start" />
 
-            </CollectionView.ItemTemplate>
+                <Border
+                    Padding="20,18"
+                    IsVisible="{Binding ShowEmptyList}"
+                    BackgroundColor="#88FFFFFF"
+                    Stroke="#CFD3D8"
+                    StrokeThickness="1.5"
+                    StrokeDashArray="5,4"
+                    StrokeShape="RoundRectangle 20"
+                    HorizontalOptions="Fill">
+                    <Border.GestureRecognizers>
+                        <TapGestureRecognizer Command="{Binding AddTripCommand}" />
+                    </Border.GestureRecognizers>
+                    <VerticalStackLayout Spacing="4" HorizontalOptions="Start">
+                        <Label
+                            Text="{Binding EmptyListText}"
+                            FontFamily="OpenSansSemibold"
+                            FontSize="15"
+                            TextColor="#10213B" />
+                        <Label
+                            Text="Додайте місце і дати"
+                            Style="{StaticResource SecondaryLabel}" />
+                    </VerticalStackLayout>
+                </Border>
 
-        </CollectionView>
-
-    </Grid>
-
+                <FlexLayout
+                    x:Name="TripFlex"
+                    Wrap="Wrap"
+                    Direction="Row"
+                    AlignItems="Start" />
+            </VerticalStackLayout>
+        </ScrollView>
+    </chrome:TripChrome>
 </ContentPage>

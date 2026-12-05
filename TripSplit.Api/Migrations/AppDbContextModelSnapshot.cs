@@ -300,6 +300,10 @@ namespace TripSplit.Api.Migrations
                         .IsRequired()
                         .HasColumnType("text");
 
+                    b.Property<string>("PaymentLink")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)");
+
                     b.Property<int>("TripId")
                         .HasColumnType("integer");
 
@@ -310,6 +314,45 @@ namespace TripSplit.Api.Migrations
                     b.ToTable("Participants");
                 });
 
+            modelBuilder.Entity("TripSplit.Api.Models.SettlementPayment", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<decimal>("Amount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)");
+
+                    b.Property<int>("FromParticipantId")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Note")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<DateTimeOffset>("PaidAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("ToParticipantId")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("TripId")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("FromParticipantId");
+
+                    b.HasIndex("ToParticipantId");
+
+                    b.HasIndex("TripId");
+
+                    b.ToTable("SettlementPayments");
+                });
+
             modelBuilder.Entity("TripSplit.Api.Models.Trip", b =>
                 {
                     b.Property<int>("Id")
@@ -317,6 +360,9 @@ namespace TripSplit.Api.Migrations
                         .HasColumnType("integer");
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("CoverImagePath")
+                        .HasColumnType("text");
 
                     b.Property<string>("Destination")
                         .IsRequired()
@@ -425,6 +471,27 @@ namespace TripSplit.Api.Migrations
 
             modelBuilder.Entity("TripSplit.Api.Models.Participant", b =>
                 {
+                    b.HasOne("TripSplit.Api.Models.Trip", null)
+                        .WithMany()
+                        .HasForeignKey("TripId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("TripSplit.Api.Models.SettlementPayment", b =>
+                {
+                    b.HasOne("TripSplit.Api.Models.Participant", null)
+                        .WithMany()
+                        .HasForeignKey("FromParticipantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("TripSplit.Api.Models.Participant", null)
+                        .WithMany()
+                        .HasForeignKey("ToParticipantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
                     b.HasOne("TripSplit.Api.Models.Trip", null)
                         .WithMany()
                         .HasForeignKey("TripId")

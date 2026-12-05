@@ -1,4 +1,5 @@
 ﻿using Microsoft.Extensions.Logging;
+using Microsoft.Maui.Handlers;
 using TripSplit.Services;
 using TripSplit.ViewModels;
 using TripSplit.Views;
@@ -7,9 +8,6 @@ namespace TripSplit;
 
 public static class MauiProgram
 {
-    private const string ApiBaseAddress =
-        "http://localhost:5170/";
-
     public static MauiApp CreateMauiApp()
     {
         var builder =
@@ -41,7 +39,7 @@ public static class MauiProgram
                         {
                             BaseAddress =
                                 new Uri(
-                                    ApiBaseAddress)
+                                    TripApiService.BaseAddress)
                         }));
 
         builder.Services
@@ -52,7 +50,7 @@ public static class MauiProgram
                         {
                             BaseAddress =
                                 new Uri(
-                                    ApiBaseAddress)
+                                    TripApiService.BaseAddress)
                         },
                         serviceProvider
                             .GetRequiredService<AuthService>()));
@@ -91,6 +89,18 @@ public static class MauiProgram
         builder.Services
             .AddTransient<BalancesViewModel>();
 
+        builder.Services
+            .AddTransient<ExpensesOverviewViewModel>();
+
+        builder.Services
+            .AddTransient<SettlementsOverviewViewModel>();
+
+        builder.Services
+            .AddTransient<StatsViewModel>();
+
+        builder.Services
+            .AddTransient<SettingsViewModel>();
+
         // --------------------
         // Pages
         // --------------------
@@ -126,12 +136,95 @@ public static class MauiProgram
             .AddTransient<BalancesPage>();
 
         builder.Services
+            .AddTransient<ExpensesOverviewPage>();
+
+        builder.Services
+            .AddTransient<SettlementsOverviewPage>();
+
+        builder.Services
+            .AddTransient<StatsPage>();
+
+        builder.Services
+            .AddTransient<SettingsPage>();
+
+        builder.Services
             .AddSingleton<AppShell>();
 
 #if DEBUG
         builder.Logging.AddDebug();
 #endif
 
+        ConfigureFieldChrome();
+
         return builder.Build();
+    }
+
+    private static void ConfigureFieldChrome()
+    {
+        EntryHandler.Mapper.AppendToMapping("TripSplitField", (handler, view) =>
+        {
+#if WINDOWS
+            handler.PlatformView.BorderThickness = new Microsoft.UI.Xaml.Thickness(0);
+            handler.PlatformView.Background = new Microsoft.UI.Xaml.Media.SolidColorBrush(Microsoft.UI.Colors.Transparent);
+            handler.PlatformView.FocusVisualPrimaryThickness = new Microsoft.UI.Xaml.Thickness(0);
+            handler.PlatformView.FocusVisualSecondaryThickness = new Microsoft.UI.Xaml.Thickness(0);
+#endif
+            AttachFieldFocus(view);
+        });
+
+        EditorHandler.Mapper.AppendToMapping("TripSplitField", (handler, view) =>
+        {
+#if WINDOWS
+            handler.PlatformView.BorderThickness = new Microsoft.UI.Xaml.Thickness(0);
+            handler.PlatformView.Background = new Microsoft.UI.Xaml.Media.SolidColorBrush(Microsoft.UI.Colors.Transparent);
+#endif
+            AttachFieldFocus(view);
+        });
+
+        PickerHandler.Mapper.AppendToMapping("TripSplitField", (handler, view) =>
+        {
+#if WINDOWS
+            handler.PlatformView.BorderThickness = new Microsoft.UI.Xaml.Thickness(0);
+            handler.PlatformView.Background = new Microsoft.UI.Xaml.Media.SolidColorBrush(Microsoft.UI.Colors.Transparent);
+#endif
+            AttachFieldFocus(view);
+        });
+
+        DatePickerHandler.Mapper.AppendToMapping("TripSplitField", (handler, view) =>
+        {
+#if WINDOWS
+            handler.PlatformView.BorderThickness = new Microsoft.UI.Xaml.Thickness(0);
+            handler.PlatformView.Background = new Microsoft.UI.Xaml.Media.SolidColorBrush(Microsoft.UI.Colors.Transparent);
+#endif
+            AttachFieldFocus(view);
+        });
+    }
+
+    private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<VisualElement, object> FocusWired = new();
+
+    private static void AttachFieldFocus(IElement? element)
+    {
+        if (element is not VisualElement visual)
+            return;
+
+        if (!FocusWired.TryAdd(visual, new object()))
+            return;
+
+        visual.Focused += (_, _) => PaintFieldHost(visual, true);
+        visual.Unfocused += (_, _) => PaintFieldHost(visual, false);
+    }
+
+    private static void PaintFieldHost(VisualElement visual, bool focused)
+    {
+        Element? current = visual;
+        while (current is not null && current is not Border)
+            current = current.Parent;
+
+        if (current is not Border border)
+            return;
+
+        border.Stroke = focused
+            ? Color.FromArgb("#3157D5")
+            : Color.FromArgb("#DCDFE3");
     }
 }

@@ -18,6 +18,8 @@ public class AppDbContextFactory
             ?? throw new InvalidOperationException(
                 "Connection string 'DefaultConnection' was not found.");
 
+        DatabaseGuard.EnsureExperimentalDatabase(connectionString);
+
         var optionsBuilder =
             new DbContextOptionsBuilder<AppDbContext>();
 

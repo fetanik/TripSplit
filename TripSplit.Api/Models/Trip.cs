@@ -13,4 +13,6 @@ public class Trip
     public DateOnly EndDate { get; set; }
 
     public string? OwnerUserId { get; set; }
+
+    public string? CoverImagePath { get; set; }
 }

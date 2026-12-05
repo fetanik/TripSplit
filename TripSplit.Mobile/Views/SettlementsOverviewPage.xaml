@@ -1,0 +1,104 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage
+    x:Class="TripSplit.Views.SettlementsOverviewPage"
+    x:Name="Page"
+    xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+    xmlns:chrome="clr-namespace:TripSplit.Views"
+    Shell.NavBarIsVisible="False"
+    Shell.TabBarIsVisible="False"
+    BackgroundColor="#F6F5F1"
+    Title="Розрахунки">
+
+    <chrome:TripChrome Section="settlements">
+        <ScrollView>
+            <VerticalStackLayout Padding="16,12,16,24" Spacing="14">
+                <Label Text="ГРУПА" Style="{StaticResource Eyebrow}" />
+                <Label Text="Розрахунки" Style="{StaticResource PageTitle}" />
+                <Label
+                    Text="Хто кому має переказати"
+                    Style="{StaticResource SecondaryLabel}" />
+
+                <ActivityIndicator
+                    IsRunning="{Binding IsBusy}"
+                    IsVisible="{Binding IsBusy}"
+                    HorizontalOptions="Start" />
+
+                <Border
+                    Style="{StaticResource Card}"
+                    BackgroundColor="{StaticResource SuccessSoft}"
+                    IsVisible="{Binding AllSettled}">
+                    <Label
+                        Text="Усі розрахунки закриті"
+                        Style="{StaticResource EmptyTitle}"
+                        TextColor="{StaticResource Success}" />
+                </Border>
+
+                <VerticalStackLayout
+                    BindableLayout.ItemsSource="{Binding Groups}"
+                    Spacing="12">
+                    <BindableLayout.ItemTemplate>
+                        <DataTemplate>
+                            <Border Style="{StaticResource Card}" Padding="16">
+                                <VerticalStackLayout Spacing="10">
+                                    <Label
+                                        Text="{Binding TripName}"
+                                        FontFamily="OpenSansSemibold"
+                                        FontSize="18" />
+                                    <Label
+                                        Text="{Binding Destination}"
+                                        Style="{StaticResource SecondaryLabel}" />
+                                    <Label
+                                        Text="{Binding RemainingText}"
+                                        FontFamily="OpenSansSemibold"
+                                        TextColor="{StaticResource Primary}"
+                                        IsVisible="{Binding HasTransfers}" />
+                                    <Label
+                                        Text="{Binding CountText}"
+                                        FontFamily="OpenSansSemibold"
+                                        IsVisible="{Binding HasTransfers}" />
+                                    <Label
+                                        Text="{Binding CompletedText}"
+                                        Style="{StaticResource SecondaryLabel}"
+                                        IsVisible="{Binding HasCompletedPayments}" />
+                                    <Label
+                                        Text="Усі розрахунки закриті"
+                                        TextColor="{StaticResource Success}"
+                                        FontFamily="OpenSansSemibold"
+                                        IsVisible="{Binding IsSettled}" />
+
+                                    <VerticalStackLayout
+                                        BindableLayout.ItemsSource="{Binding Settlements}"
+                                        IsVisible="{Binding HasTransfers}"
+                                        Spacing="8">
+                                        <BindableLayout.ItemTemplate>
+                                            <DataTemplate>
+                                                <Grid ColumnDefinitions="*,Auto">
+                                                    <Label
+                                                        Text="{Binding TransferText}"
+                                                        VerticalOptions="Center" />
+                                                    <Label
+                                                        Grid.Column="1"
+                                                        Text="{Binding AmountText}"
+                                                        FontFamily="OpenSansSemibold"
+                                                        TextColor="{StaticResource Primary}" />
+                                                </Grid>
+                                            </DataTemplate>
+                                        </BindableLayout.ItemTemplate>
+                                    </VerticalStackLayout>
+
+                                    <Button
+                                        Text="Переглянути розрахунки"
+                                        Style="{StaticResource PrimaryButton}"
+                                        IsVisible="{Binding HasTransfers}"
+                                        Command="{Binding Source={x:Reference Page}, Path=BindingContext.OpenBalancesCommand}"
+                                        CommandParameter="{Binding .}" />
+                                </VerticalStackLayout>
+                            </Border>
+                        </DataTemplate>
+                    </BindableLayout.ItemTemplate>
+                </VerticalStackLayout>
+            </VerticalStackLayout>
+        </ScrollView>
+    </chrome:TripChrome>
+</ContentPage>

@@ -1,60 +1,102 @@
-<?xml version="1.0" encoding="utf-8" ?>
+﻿<?xml version="1.0" encoding="utf-8" ?>
 
 <ContentPage
     x:Class="TripSplit.Views.AddTripPage"
     xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
-    xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml">
+    xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+    xmlns:chrome="clr-namespace:TripSplit.Views"
+    Shell.NavBarIsVisible="False"
+    Shell.TabBarIsVisible="False"
+    BackgroundColor="#F6F5F1"
+    Title="Нова подорож">
 
-    <ScrollView>
+    <chrome:TripChrome>
+    <Grid x:Name="StateHost">
+        <ScrollView>
+            <VerticalStackLayout
+                x:Name="ContentHost"
+                Padding="8,12,8,28"
+                Spacing="16"
+                HorizontalOptions="Center">
 
-        <VerticalStackLayout
-            Padding="36,20,24,24"
-            Spacing="18">
+                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8">
+                    <Button
+                        Text="←"
+                        WidthRequest="44"
+                        HeightRequest="44"
+                        CornerRadius="22"
+                        Padding="0"
+                        FontSize="20"
+                        BackgroundColor="{StaticResource Surface}"
+                        TextColor="{StaticResource Ink}"
+                        BorderColor="{StaticResource Line}"
+                        BorderWidth="1"
+                        Clicked="OnBackClicked" />
+                    <VerticalStackLayout Grid.Column="1" Spacing="4" VerticalOptions="Center">
+                        <Label Text="НОВА ПРИГОДА" Style="{StaticResource Eyebrow}" />
+                        <Label
+                            x:Name="Heading"
+                            Text="Створити подорож"
+                            Style="{StaticResource PageTitle}" />
+                        <Label
+                            x:Name="Subtitle"
+                            Text="Назва, місце і дати. Учасників додасте далі."
+                            Style="{StaticResource SecondaryLabel}" />
+                    </VerticalStackLayout>
+                </Grid>
 
-            <Label
-                Text="Нова подорож"
-                FontSize="32"
-                FontAttributes="Bold"
-                Margin="0,0,0,10" />
+                <Border Style="{StaticResource Card}" Padding="22">
+                    <VerticalStackLayout Spacing="14">
+                        <Label Text="Назва" Style="{StaticResource FieldLabel}" />
+                        <Border Style="{StaticResource FieldHost}">
+                            <Entry
+                                Text="{Binding Name, Mode=TwoWay}"
+                                Placeholder="Наприклад, Карпати" />
+                        </Border>
 
-            <Label
-                Text="Назва подорожі"
-                FontAttributes="Bold" />
+                        <Label Text="Місце призначення" Style="{StaticResource FieldLabel}" />
+                        <Border Style="{StaticResource FieldHost}">
+                            <Entry
+                                Text="{Binding Destination, Mode=TwoWay}"
+                                Placeholder="Наприклад, Яремче" />
+                        </Border>
 
-            <Entry
-                Text="{Binding Name, Mode=TwoWay}"
-                Placeholder="Наприклад, Карпати 2027" />
+                        <Grid
+                            ColumnDefinitions="*,*"
+                            ColumnSpacing="12"
+                            RowDefinitions="Auto,Auto"
+                            RowSpacing="14">
+                            <VerticalStackLayout x:Name="StartBlock" Grid.ColumnSpan="2" Spacing="6">
+                                <Label Text="Дата початку" Style="{StaticResource FieldLabel}" />
+                                <Border Style="{StaticResource FieldHost}">
+                                    <DatePicker Date="{Binding StartDate, Mode=TwoWay}" />
+                                </Border>
+                            </VerticalStackLayout>
 
-            <Label
-                Text="Місце призначення"
-                FontAttributes="Bold" />
+                            <VerticalStackLayout
+                                x:Name="EndBlock"
+                                Grid.Row="1"
+                                Grid.ColumnSpan="2"
+                                Spacing="6">
+                                <Label Text="Дата завершення" Style="{StaticResource FieldLabel}" />
+                                <Border Style="{StaticResource FieldHost}">
+                                    <DatePicker Date="{Binding EndDate, Mode=TwoWay}" />
+                                </Border>
+                            </VerticalStackLayout>
+                        </Grid>
 
-            <Entry
-                Text="{Binding Destination, Mode=TwoWay}"
-                Placeholder="Наприклад, Яремче" />
-
-            <Label
-                Text="Дата початку"
-                FontAttributes="Bold" />
-
-            <DatePicker
-                Date="{Binding StartDate, Mode=TwoWay}" />
-
-            <Label
-                Text="Дата завершення"
-                FontAttributes="Bold" />
-
-            <DatePicker
-                Date="{Binding EndDate, Mode=TwoWay}" />
-
-            <Button
-                Text="Створити подорож"
-                Command="{Binding SaveCommand}"
-                HeightRequest="55"
-                Margin="0,10,0,0" />
-
-        </VerticalStackLayout>
-
-    </ScrollView>
+                        <Button
+                            x:Name="SaveButton"
+                            Text="Створити подорож"
+                            Style="{StaticResource PrimaryButton}"
+                            Command="{Binding SaveCommand}"
+                            Margin="0,8,0,0" />
+                    </VerticalStackLayout>
+                </Border>
+            </VerticalStackLayout>
+        </ScrollView>
+    </Grid>
+    </chrome:TripChrome>
 
 </ContentPage>
+

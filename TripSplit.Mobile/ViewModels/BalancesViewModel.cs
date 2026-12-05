@@ -1,4 +1,6 @@
 using System.Collections.ObjectModel;
+using System.Globalization;
+using System.Windows.Input;
 using TripSplit.Models;
 using TripSplit.Services;
 
@@ -11,9 +13,38 @@ public class BalancesViewModel : BaseViewModel
     private string _totalExpensesText =
         "0,00 грн";
 
+    private string _toReceiveText =
+        "0,00 грн";
+
+    private string _toPayText =
+        "0,00 грн";
+
     private bool _hasSettlements;
+    private bool _hasPayments;
+    private bool _loaded;
+    private bool _isRecordingPayment;
+    private bool _isPayMenuOpen;
+    private string _payMenuTransfer = string.Empty;
+    private string _payMenuAmount = string.Empty;
+    private Settlement? _paySettlement;
+    private string _draftAmount = string.Empty;
+    private string _draftNote = string.Empty;
+    private DateTime _draftPaidAt = DateTime.Today;
+    private Settlement? _draftSettlement;
 
     public int TripId { get; set; }
+
+    public string ToReceiveText
+    {
+        get => _toReceiveText;
+        set => SetProperty(ref _toReceiveText, value);
+    }
+
+    public string ToPayText
+    {
+        get => _toPayText;
+        set => SetProperty(ref _toPayText, value);
+    }
 
     public string TotalExpensesText
     {
@@ -41,7 +72,60 @@ public class BalancesViewModel : BaseViewModel
     }
 
     public bool HasNoSettlements =>
-        !HasSettlements;
+        _loaded && !HasSettlements;
+
+    public bool HasPayments
+    {
+        get => _hasPayments;
+        set => SetProperty(ref _hasPayments, value);
+    }
+
+    public bool IsPayMenuOpen
+    {
+        get => _isPayMenuOpen;
+        set => SetProperty(ref _isPayMenuOpen, value);
+    }
+
+    public string PayMenuTransfer
+    {
+        get => _payMenuTransfer;
+        set => SetProperty(ref _payMenuTransfer, value);
+    }
+
+    public string PayMenuAmount
+    {
+        get => _payMenuAmount;
+        set => SetProperty(ref _payMenuAmount, value);
+    }
+
+    public bool IsRecordingPayment
+    {
+        get => _isRecordingPayment;
+        set => SetProperty(ref _isRecordingPayment, value);
+    }
+
+    public string DraftAmount
+    {
+        get => _draftAmount;
+        set => SetProperty(ref _draftAmount, value);
+    }
+
+    public string DraftNote
+    {
+        get => _draftNote;
+        set => SetProperty(ref _draftNote, value);
+    }
+
+    public DateTime DraftPaidAt
+    {
+        get => _draftPaidAt;
+        set => SetProperty(ref _draftPaidAt, value);
+    }
+
+    public string DraftTransferText =>
+        _draftSettlement is null
+            ? string.Empty
+            : _draftSettlement.TransferText;
 
     public ObservableCollection<ParticipantBalance> Balances { get; }
         = new();
@@ -49,10 +133,39 @@ public class BalancesViewModel : BaseViewModel
     public ObservableCollection<Settlement> Settlements { get; }
         = new();
 
+    public ObservableCollection<SettlementPaymentRecord> Payments { get; }
+        = new();
+
+    public ICommand OpenPayMenuCommand { get; }
+
+    public ICommand ClosePayMenuCommand { get; }
+
+    public ICommand OpenPrivat24Command { get; }
+
+    public ICommand CopyAmountCommand { get; }
+
+    public ICommand BeginPaymentCommand { get; }
+
+    public ICommand CancelPaymentCommand { get; }
+
+    public ICommand SavePaymentCommand { get; }
+
+    public ICommand UndoPaymentCommand { get; }
+
     public BalancesViewModel(
         TripApiService tripApiService)
     {
         _tripApiService = tripApiService;
+
+        OpenPayMenuCommand = new Command<Settlement>(OpenPayMenu);
+        ClosePayMenuCommand = new Command(() => IsPayMenuOpen = false);
+        OpenPrivat24Command = new Command(async () => await OpenPrivat24Async());
+        CopyAmountCommand = new Command(async () => await CopyAmountAsync());
+        BeginPaymentCommand = new Command<Settlement>(BeginPayment);
+        CancelPaymentCommand = new Command(CancelPayment);
+        SavePaymentCommand = new Command(async () => await SavePaymentAsync());
+        UndoPaymentCommand = new Command<SettlementPaymentRecord>(
+            async payment => await UndoPaymentAsync(payment));
     }
 
     public async Task LoadAsync()
@@ -81,10 +194,31 @@ public class BalancesViewModel : BaseViewModel
             TotalExpensesText =
                 result.TotalExpensesText;
 
+            ToReceiveText = UiFormat.Money(
+                result.Balances
+                    .Where(item => item.Balance > 0)
+                    .Sum(item => item.Balance));
+
+            ToPayText = UiFormat.Money(
+                result.Balances
+                    .Where(item => item.Balance < 0)
+                    .Sum(item => -item.Balance));
+
+            var peak = result.Balances
+                .Select(item => Math.Abs(item.Balance))
+                .DefaultIfEmpty(1)
+                .Max();
+
+            if (peak <= 0)
+                peak = 1;
+
             Balances.Clear();
 
             foreach (var balance in result.Balances)
             {
+                balance.BarWidth =
+                    16 + (double)(Math.Abs(balance.Balance) / peak) * 110;
+
                 Balances.Add(balance);
             }
 
@@ -97,17 +231,186 @@ public class BalancesViewModel : BaseViewModel
 
             HasSettlements =
                 Settlements.Count > 0;
+
+            Payments.Clear();
+
+            foreach (var payment in result.Payments ?? [])
+                Payments.Add(payment);
+
+            HasPayments = Payments.Count > 0;
+
+            _loaded = true;
+            OnPropertyChanged(nameof(HasNoSettlements));
         }
         catch (Exception ex)
         {
             await Shell.Current.DisplayAlertAsync(
                 "Помилка",
-                $"Не вдалося завантажити баланси: {ex.Message}",
+                UiErrors.ForUser(ex, "Не вдалося завантажити баланси."),
                 "OK");
         }
         finally
         {
             IsBusy = false;
         }
+    }
+
+    private void BeginPayment(Settlement? settlement)
+    {
+        if (settlement is null)
+            return;
+
+        _draftSettlement = settlement;
+        DraftAmount = settlement.Amount.ToString(
+            "0.00",
+            CultureInfo.GetCultureInfo("uk-UA"));
+        DraftNote = string.Empty;
+        DraftPaidAt = DateTime.Today;
+        IsRecordingPayment = true;
+        OnPropertyChanged(nameof(DraftTransferText));
+    }
+
+    private void CancelPayment()
+    {
+        IsRecordingPayment = false;
+        _draftSettlement = null;
+    }
+
+    private async Task SavePaymentAsync()
+    {
+        if (_draftSettlement is null || TripId <= 0 || IsBusy)
+            return;
+
+        if (!TryParseAmount(DraftAmount, out var amount) || amount <= 0)
+        {
+            await Shell.Current.DisplayAlertAsync(
+                "Переказ",
+                "Введіть суму, більшу за нуль.",
+                "OK");
+            return;
+        }
+
+        if (amount > _draftSettlement.Amount)
+        {
+            await Shell.Current.DisplayAlertAsync(
+                "Переказ",
+                "Сума не може перевищувати рекомендований залишок. Можна вказати меншу суму.",
+                "OK");
+            return;
+        }
+
+        try
+        {
+            IsBusy = true;
+
+            var paidAt = new DateTimeOffset(
+                DraftPaidAt.Year,
+                DraftPaidAt.Month,
+                DraftPaidAt.Day,
+                12,
+                0,
+                0,
+                TimeSpan.Zero);
+
+            await _tripApiService.CreatePaymentAsync(
+                TripId,
+                _draftSettlement.FromParticipantId,
+                _draftSettlement.ToParticipantId,
+                amount,
+                paidAt,
+                DraftNote);
+
+            IsRecordingPayment = false;
+            _draftSettlement = null;
+            IsBusy = false;
+            await LoadAsync();
+        }
+        catch (Exception ex)
+        {
+            await Shell.Current.DisplayAlertAsync(
+                "Переказ",
+                UiErrors.ForUser(ex, "Не вдалося зберегти переказ."),
+                "OK");
+        }
+        finally
+        {
+            IsBusy = false;
+        }
+    }
+
+    private void OpenPayMenu(Settlement? settlement)
+    {
+        if (settlement is null)
+            return;
+
+        _paySettlement = settlement;
+        PayMenuTransfer = settlement.TransferText;
+        PayMenuAmount = settlement.AmountText;
+        IsPayMenuOpen = true;
+    }
+
+    private async Task OpenPrivat24Async()
+    {
+        await Launcher.Default.OpenAsync("https://next.privat24.ua/");
+    }
+
+    private async Task CopyAmountAsync()
+    {
+        if (_paySettlement is null)
+            return;
+
+        await Clipboard.Default.SetTextAsync(
+            _paySettlement.Amount.ToString(
+                "0.00",
+                CultureInfo.GetCultureInfo("uk-UA")));
+    }
+
+    private async Task UndoPaymentAsync(SettlementPaymentRecord? payment)
+    {
+        if (payment is null || TripId <= 0)
+            return;
+
+        var confirmed = await Shell.Current.DisplayAlertAsync(
+            "Скасувати цей виконаний переказ?",
+            $"{payment.TransferText} на {payment.AmountText} буде прибрано з історії, а баланси перерахуються.",
+            "Скасувати",
+            "Залишити");
+
+        if (!confirmed)
+            return;
+
+        try
+        {
+            await _tripApiService.DeletePaymentAsync(TripId, payment.Id);
+            await LoadAsync();
+        }
+        catch (Exception ex)
+        {
+            await Shell.Current.DisplayAlertAsync(
+                "Переказ",
+                UiErrors.ForUser(ex, "Не вдалося скасувати переказ."),
+                "OK");
+        }
+    }
+
+    private static bool TryParseAmount(string? text, out decimal amount)
+    {
+        var culture = CultureInfo.GetCultureInfo("uk-UA");
+        var value = text?.Trim().Replace(" ", string.Empty) ?? string.Empty;
+
+        if (decimal.TryParse(
+                value,
+                NumberStyles.Number,
+                culture,
+                out amount))
+        {
+            return true;
+        }
+
+        return decimal.TryParse(
+            value.Replace(',', '.'),
+            NumberStyles.Number,
+            CultureInfo.InvariantCulture,
+            out amount);
     }
 }

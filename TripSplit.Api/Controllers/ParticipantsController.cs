@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using TripSplit.Api.Data;
 using TripSplit.Api.Models;
+using TripSplit.Api.Services;
 
 namespace TripSplit.Api.Controllers;
 
@@ -47,9 +48,18 @@ public class ParticipantsController : ControllerBase
         if (string.IsNullOrWhiteSpace(participant.Name))
             return BadRequest("Ім'я учасника є обов'язковим.");
 
+        if (!PaymentLinks.TryNormalize(
+                participant.PaymentLink,
+                out var paymentLink,
+                out var linkError))
+        {
+            return BadRequest(linkError);
+        }
+
         participant.Id = 0;
         participant.TripId = tripId;
         participant.Name = participant.Name.Trim();
+        participant.PaymentLink = paymentLink;
 
         _context.Participants.Add(participant);
 
@@ -58,6 +68,45 @@ public class ParticipantsController : ControllerBase
         return Created(
             $"api/trips/{tripId}/participants/{participant.Id}",
             participant);
+    }
+
+    // PUT: api/trips/1/participants/5
+    [HttpPut("{participantId:int}")]
+    public async Task<ActionResult<Participant>> UpdateParticipant(
+        int tripId,
+        int participantId,
+        Participant request)
+    {
+        if (!await OwnsTripAsync(tripId))
+            return NotFound();
+
+        var participant = await _context.Participants
+            .FirstOrDefaultAsync(item =>
+                item.Id == participantId &&
+                item.TripId == tripId);
+
+        if (participant is null)
+            return NotFound();
+
+        var name = request.Name?.Trim() ?? string.Empty;
+
+        if (string.IsNullOrWhiteSpace(name))
+            return BadRequest("Ім'я учасника є обов'язковим.");
+
+        if (!PaymentLinks.TryNormalize(
+                request.PaymentLink,
+                out var paymentLink,
+                out var linkError))
+        {
+            return BadRequest(linkError);
+        }
+
+        participant.Name = name;
+        participant.PaymentLink = paymentLink;
+
+        await _context.SaveChangesAsync();
+
+        return Ok(participant);
     }
 
     // DELETE: api/trips/1/participants/5

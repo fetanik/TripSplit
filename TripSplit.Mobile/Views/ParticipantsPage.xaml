@@ -1,96 +1,128 @@
-<?xml version="1.0" encoding="utf-8" ?>
+﻿<?xml version="1.0" encoding="utf-8" ?>
 
 <ContentPage
     x:Class="TripSplit.Views.ParticipantsPage"
     x:Name="Page"
     xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
-    xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml">
+    xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+    xmlns:chrome="clr-namespace:TripSplit.Views"
+    Shell.NavBarIsVisible="False"
+    Shell.TabBarIsVisible="False"
+    BackgroundColor="#F6F5F1"
+    Title="Учасники">
 
-    <Grid
-        Padding="36,20,24,24"
-        RowDefinitions="Auto,Auto,*"
-        RowSpacing="20">
-
-        <Label
-            Text="Учасники"
-            FontSize="32"
-            FontAttributes="Bold" />
-
+    <chrome:TripChrome x:Name="Chrome">
+    <Grid x:Name="StateHost" RowDefinitions="Auto,*">
         <Grid
-            Grid.Row="1"
-            ColumnDefinitions="*,Auto"
-            ColumnSpacing="12">
-
-            <Entry
-                Text="{Binding NewParticipantName, Mode=TwoWay}"
-                Placeholder="Ім'я учасника" />
-
+            x:Name="ContentHost"
+            Padding="12,12,12,0"
+            ColumnDefinitions="Auto,*"
+            ColumnSpacing="8"
+            HorizontalOptions="Center">
             <Button
-                Grid.Column="1"
-                Text="+ Додати"
-                Command="{Binding AddParticipantCommand}" />
-
+                Text="←"
+                WidthRequest="44"
+                HeightRequest="44"
+                CornerRadius="22"
+                Padding="0"
+                FontSize="20"
+                BackgroundColor="{StaticResource Surface}"
+                TextColor="{StaticResource Ink}"
+                BorderColor="{StaticResource Line}"
+                BorderWidth="1"
+                Clicked="OnBackClicked" />
+            <VerticalStackLayout Grid.Column="1" Spacing="2" VerticalOptions="Center">
+                <Label
+                    x:Name="Heading"
+                    Text="Учасники"
+                    Style="{StaticResource PageTitle}" />
+                <Label Text="{Binding CountText}" Style="{StaticResource SecondaryLabel}" />
+            </VerticalStackLayout>
         </Grid>
 
-        <CollectionView
-            Grid.Row="2"
-            ItemsSource="{Binding Participants}">
+        <ScrollView Grid.Row="1">
+            <VerticalStackLayout
+                x:Name="ListHost"
+                Padding="8,12,8,24"
+                Spacing="14"
+                HorizontalOptions="Center">
 
-            <CollectionView.EmptyView>
+                <Border Style="{StaticResource Card}">
+                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
+                        <Border Style="{StaticResource FieldHost}">
+                            <Entry
+                                Text="{Binding NewParticipantName, Mode=TwoWay}"
+                                Placeholder="Ім'я учасника" />
+                        </Border>
+                        <Button
+                            Grid.Column="1"
+                            Text="Додати"
+                            Style="{StaticResource PrimaryButton}"
+                            WidthRequest="120"
+                            Command="{Binding AddParticipantCommand}" />
+                    </Grid>
+                </Border>
 
-                <VerticalStackLayout
-                    HorizontalOptions="Center"
-                    VerticalOptions="Center"
-                    Spacing="8">
+                <ActivityIndicator
+                    IsRunning="{Binding IsBusy}"
+                    IsVisible="{Binding IsBusy}"
+                    HorizontalOptions="Center" />
 
-                    <Label
-                        Text="Учасників поки немає"
-                        FontSize="18"
-                        HorizontalTextAlignment="Center" />
+                <Border
+                    Style="{StaticResource Card}"
+                    Padding="24"
+                    IsVisible="{Binding HasNoParticipants}">
+                    <VerticalStackLayout Spacing="6">
+                        <Label Text="Учасників поки немає"
+                            Style="{StaticResource EmptyTitle}" />
+                        <Label
+                            Text="Додайте людей, між якими ділитимете витрати."
+                            Style="{StaticResource SecondaryLabel}"
+                            HorizontalTextAlignment="Center" />
+                    </VerticalStackLayout>
+                </Border>
 
-                    <Label
-                        Text="Додайте першого учасника подорожі"
-                        Opacity="0.6"
-                        HorizontalTextAlignment="Center" />
-
-                </VerticalStackLayout>
-
-            </CollectionView.EmptyView>
-
-            <CollectionView.ItemTemplate>
-
-                <DataTemplate>
-
-                    <Border
-                        Padding="16"
-                        Margin="0,0,0,10"
-                        StrokeThickness="1">
-
-                        <Grid
-                            ColumnDefinitions="*,Auto">
-
-                            <Label
-                                Text="{Binding Name}"
-                                FontSize="19"
-                                VerticalOptions="Center" />
-
-                            <Button
-                                Grid.Column="1"
-                                Text="Видалити"
-                                Command="{Binding Source={x:Reference Page},
-                                                  Path=BindingContext.DeleteParticipantCommand}"
-                                CommandParameter="{Binding .}" />
-
-                        </Grid>
-
-                    </Border>
-
-                </DataTemplate>
-
-            </CollectionView.ItemTemplate>
-
-        </CollectionView>
-
+                <FlexLayout
+                    x:Name="PeopleCards"
+                    Wrap="Wrap"
+                    Direction="Row"
+                    AlignItems="Start"
+                    JustifyContent="Start"
+                    BindableLayout.ItemsSource="{Binding Participants}">
+                    <BindableLayout.ItemTemplate>
+                        <DataTemplate>
+                            <Border
+                                Style="{StaticResource Card}"
+                                Margin="8"
+                                WidthRequest="{Binding Source={x:Reference Page}, Path=CardWidth}">
+                                <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
+                                    <Border Style="{StaticResource Avatar}">
+                                        <Label
+                                            Text="{Binding Initial}"
+                                            Style="{StaticResource AvatarLabel}" />
+                                    </Border>
+                                    <Label
+                                        Grid.Column="1"
+                                        Text="{Binding Name}"
+                                        FontSize="17"
+                                        FontFamily="OpenSansSemibold"
+                                        VerticalOptions="Center"
+                                        LineBreakMode="TailTruncation" />
+                                    <Button
+                                        Grid.Column="2"
+                                        Text="Видалити"
+                                        Style="{StaticResource DangerButton}"
+                                        Command="{Binding Source={x:Reference Page}, Path=BindingContext.DeleteParticipantCommand}"
+                                        CommandParameter="{Binding .}" />
+                                </Grid>
+                            </Border>
+                        </DataTemplate>
+                    </BindableLayout.ItemTemplate>
+                </FlexLayout>
+            </VerticalStackLayout>
+        </ScrollView>
     </Grid>
+    </chrome:TripChrome>
 
 </ContentPage>
+

@@ -1,3 +1,5 @@
+using TripSplit.Services;
+
 namespace TripSplit.Models;
 
 public class Expense
@@ -20,9 +22,18 @@ public class Expense
 
     public List<ExpenseShare> Shares { get; set; } = new();
 
-    public string AmountText => $"{Amount:F2} грн";
+    public string AmountText =>
+        UiFormat.Money(Amount);
 
-    public string DateText => Date.ToString("dd.MM.yyyy");
+    public string DateText =>
+        UiFormat.Date(Date);
 
-    public string PaidByText => $"Сплатив(ла): {PaidByName}";
+    public string PaidByText =>
+        $"Сплатив(ла): {PaidByName}";
+
+    public string Initial =>
+        UiFormat.Initial(PaidByName);
+
+    public bool HasNote =>
+        !string.IsNullOrWhiteSpace(Note);
 }

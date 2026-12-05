@@ -115,7 +115,7 @@ public class LoginViewModel : BaseViewModel
                 .Page!
                 .DisplayAlertAsync(
                     "Не вдалося увійти",
-                    ex.Message,
+                    UiErrors.ForUser(ex, "Не вдалося увійти."),
                     "OK");
         }
         finally

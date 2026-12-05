@@ -1,0 +1,107 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage
+    x:Class="TripSplit.Views.SettingsPage"
+    xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+    xmlns:chrome="clr-namespace:TripSplit.Views"
+    Shell.NavBarIsVisible="False"
+    Shell.TabBarIsVisible="False"
+    BackgroundColor="#F6F5F1"
+    Title="Налаштування">
+
+    <chrome:TripChrome Section="settings">
+        <ScrollView>
+            <VerticalStackLayout Padding="16,12,16,24" Spacing="16">
+                <Label Text="ПРОФІЛЬ" Style="{StaticResource Eyebrow}" />
+                <Label Text="Налаштування" Style="{StaticResource PageTitle}" />
+
+                <Border Style="{StaticResource Card}">
+                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="14">
+                        <Border Style="{StaticResource Avatar}" WidthRequest="56" HeightRequest="56">
+                            <Label Text="{Binding Initial}" Style="{StaticResource AvatarLabel}" FontSize="22" />
+                        </Border>
+                        <VerticalStackLayout Grid.Column="1" Spacing="2" VerticalOptions="Center">
+                            <Label
+                                Text="{Binding DisplayName}"
+                                FontFamily="OpenSansSemibold"
+                                FontSize="20" />
+                            <Label Text="{Binding Email}" Style="{StaticResource SecondaryLabel}" />
+                        </VerticalStackLayout>
+                    </Grid>
+                </Border>
+
+                <Label Text="Обліковий запис" Style="{StaticResource SectionTitle}" />
+                <Border Style="{StaticResource Card}">
+                    <VerticalStackLayout Spacing="12">
+                        <VerticalStackLayout Spacing="12" IsVisible="{Binding IsViewing}">
+                            <VerticalStackLayout Spacing="2">
+                                <Label Text="Ім'я" Style="{StaticResource SecondaryLabel}" />
+                                <Label Text="{Binding DisplayName}" FontFamily="OpenSansSemibold" FontSize="16" />
+                            </VerticalStackLayout>
+                            <VerticalStackLayout Spacing="2">
+                                <Label Text="Email" Style="{StaticResource SecondaryLabel}" />
+                                <Label Text="{Binding Email}" FontFamily="OpenSansSemibold" FontSize="16" />
+                            </VerticalStackLayout>
+                            <Button
+                                Text="Редагувати профіль"
+                                Style="{StaticResource SecondaryButton}"
+                                Command="{Binding BeginEditCommand}" />
+                        </VerticalStackLayout>
+
+                        <VerticalStackLayout Spacing="10" IsVisible="{Binding IsEditing}">
+                            <VerticalStackLayout Spacing="4">
+                                <Label Text="Ім'я" Style="{StaticResource FieldLabel}" />
+                                <Border Style="{StaticResource FieldHost}">
+                                    <Entry
+                                        Text="{Binding DraftName}"
+                                        Placeholder="Ім'я" />
+                                </Border>
+                            </VerticalStackLayout>
+                            <VerticalStackLayout Spacing="4">
+                                <Label Text="Email" Style="{StaticResource FieldLabel}" />
+                                <Border Style="{StaticResource FieldHost}">
+                                    <Entry
+                                        Text="{Binding DraftEmail}"
+                                        Placeholder="Email"
+                                        Keyboard="Email" />
+                                </Border>
+                            </VerticalStackLayout>
+                            <ActivityIndicator
+                                IsRunning="{Binding IsBusy}"
+                                IsVisible="{Binding IsBusy}"
+                                HorizontalOptions="Start" />
+                            <Grid ColumnDefinitions="*,*" ColumnSpacing="10">
+                                <Button
+                                    Text="Зберегти"
+                                    Style="{StaticResource PrimaryButton}"
+                                    Command="{Binding SaveProfileCommand}" />
+                                <Button
+                                    Grid.Column="1"
+                                    Text="Скасувати"
+                                    Style="{StaticResource SecondaryButton}"
+                                    Command="{Binding CancelEditCommand}" />
+                            </Grid>
+                        </VerticalStackLayout>
+                    </VerticalStackLayout>
+                </Border>
+
+                <Label Text="Застосунок" Style="{StaticResource SectionTitle}" />
+                <Border Style="{StaticResource Card}">
+                    <VerticalStackLayout Spacing="8">
+                        <Label Text="TripSplit" FontFamily="OpenSansSemibold" FontSize="18" />
+                        <Label Text="{Binding VersionText, StringFormat='Версія {0}'}" Style="{StaticResource SecondaryLabel}" />
+                        <Label Text="Курсова робота" FontFamily="OpenSansSemibold" />
+                        <Label
+                            Text="Планування групових подорожей та розподіл витрат"
+                            Style="{StaticResource SecondaryLabel}" />
+                    </VerticalStackLayout>
+                </Border>
+
+                <Button
+                    Text="Вийти з акаунта"
+                    Style="{StaticResource DangerButton}"
+                    Command="{Binding LogoutCommand}" />
+            </VerticalStackLayout>
+        </ScrollView>
+    </chrome:TripChrome>
+</ContentPage>

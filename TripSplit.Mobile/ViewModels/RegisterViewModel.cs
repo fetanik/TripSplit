@@ -51,6 +51,8 @@ public class RegisterViewModel : BaseViewModel
             value);
     }
 
+    public bool CanSubmit => !IsBusy;
+
     public ICommand RegisterCommand { get; }
 
     public ICommand BackToLoginCommand { get; }
@@ -90,64 +92,54 @@ public class RegisterViewModel : BaseViewModel
             Email?.Trim()
             ?? string.Empty;
 
-        if (string.IsNullOrWhiteSpace(displayName))
-        {
-            await ShowErrorAsync(
-                "Введіть ім'я.");
+        var password =
+            Password ?? string.Empty;
 
-            return;
-        }
-
-        if (string.IsNullOrWhiteSpace(email))
-        {
-            await ShowErrorAsync(
-                "Введіть електронну адресу.");
-
-            return;
-        }
-
-        if (string.IsNullOrWhiteSpace(Password))
-        {
-            await ShowErrorAsync(
-                "Введіть пароль.");
-
-            return;
-        }
-
-        if (Password.Length < 6)
-        {
-            await ShowErrorAsync(
-                "Пароль повинен містити щонайменше 6 символів.");
-
-            return;
-        }
-
-        if (Password != ConfirmPassword)
-        {
-            await ShowErrorAsync(
-                "Паролі не збігаються.");
-
-            return;
-        }
+        IsBusy = true;
+        OnPropertyChanged(nameof(CanSubmit));
 
         try
         {
-            IsBusy = true;
+            if (string.IsNullOrWhiteSpace(displayName))
+            {
+                await ShowErrorAsync("Введіть ім’я.");
+                return;
+            }
+
+            if (!IsValidEmail(email))
+            {
+                await ShowErrorAsync(
+                    "Введіть електронну пошту у правильному форматі.");
+                return;
+            }
+
+            if (password.Length < 6 ||
+                !password.Any(char.IsDigit) ||
+                !password.Any(char.IsLower))
+            {
+                await ShowErrorAsync(
+                    "Пароль має містити щонайменше 6 символів, одну малу літеру та одну цифру.");
+                return;
+            }
+
+            if (password != ConfirmPassword)
+            {
+                await ShowErrorAsync(
+                    "Пароль і підтвердження не збігаються.");
+                return;
+            }
 
             var result =
                 await _authService.RegisterAsync(
                     displayName,
                     email,
-                    Password);
+                    password);
 
             await _authService
                 .SaveSessionAsync(result);
 
-            Password =
-                string.Empty;
-
-            ConfirmPassword =
-                string.Empty;
+            Password = string.Empty;
+            ConfirmPassword = string.Empty;
 
             await _navigationService
                 .ShowAuthenticatedAppAsync();
@@ -155,12 +147,38 @@ public class RegisterViewModel : BaseViewModel
         catch (Exception ex)
         {
             await ShowErrorAsync(
-                ex.Message,
+                UiErrors.ForUser(
+                    ex,
+                    "Не вдалося зареєструватися. Спробуйте ще раз."),
                 "Не вдалося зареєструватися");
         }
         finally
         {
             IsBusy = false;
+            OnPropertyChanged(nameof(CanSubmit));
+        }
+    }
+
+    private static bool IsValidEmail(string email)
+    {
+        if (string.IsNullOrWhiteSpace(email) ||
+            email.Length > 200 ||
+            email.Contains(' '))
+        {
+            return false;
+        }
+
+        try
+        {
+            var address = new System.Net.Mail.MailAddress(email);
+            return address.Address.Equals(
+                       email,
+                       StringComparison.OrdinalIgnoreCase) &&
+                   address.Host.Contains('.', StringComparison.Ordinal);
+        }
+        catch (FormatException)
+        {
+            return false;
         }
     }
 

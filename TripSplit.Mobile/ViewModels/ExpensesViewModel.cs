@@ -14,6 +14,16 @@ public class ExpensesViewModel : BaseViewModel
     public ObservableCollection<Expense> Expenses { get; }
         = new();
 
+    public string TotalExpensesText =>
+        UiFormat.Money(
+            Expenses.Sum(expense => expense.Amount));
+
+    public bool HasExpenses =>
+        Expenses.Count > 0;
+
+    public bool HasNoExpenses =>
+        !HasExpenses && !IsBusy;
+
     public ICommand AddExpenseCommand { get; }
 
     public ICommand EditExpenseCommand { get; }
@@ -49,6 +59,7 @@ public class ExpensesViewModel : BaseViewModel
         try
         {
             IsBusy = true;
+            OnPropertyChanged(nameof(HasNoExpenses));
 
             var expenses =
                 await _tripApiService
@@ -65,12 +76,15 @@ public class ExpensesViewModel : BaseViewModel
         {
             await Shell.Current.DisplayAlertAsync(
                 "Помилка",
-                $"Не вдалося завантажити витрати: {ex.Message}",
+                UiErrors.ForUser(ex, "Не вдалося завантажити витрати."),
                 "OK");
         }
         finally
         {
             IsBusy = false;
+            OnPropertyChanged(nameof(TotalExpensesText));
+            OnPropertyChanged(nameof(HasExpenses));
+            OnPropertyChanged(nameof(HasNoExpenses));
         }
     }
 
@@ -122,7 +136,7 @@ public class ExpensesViewModel : BaseViewModel
         {
             await Shell.Current.DisplayAlertAsync(
                 "Помилка",
-                $"Не вдалося видалити витрату: {ex.Message}",
+                UiErrors.ForUser(ex, "Не вдалося видалити витрату."),
                 "OK");
         }
     }

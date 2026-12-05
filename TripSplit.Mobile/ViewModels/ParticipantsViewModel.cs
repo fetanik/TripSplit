@@ -16,6 +16,15 @@ public class ParticipantsViewModel : BaseViewModel
     public ObservableCollection<Participant> Participants { get; }
         = new();
 
+    public string CountText =>
+        UiFormat.People(Participants.Count);
+
+    public bool HasParticipants =>
+        Participants.Count > 0;
+
+    public bool HasNoParticipants =>
+        !HasParticipants && !IsBusy;
+
     public string NewParticipantName
     {
         get => _newParticipantName;
@@ -53,6 +62,7 @@ public class ParticipantsViewModel : BaseViewModel
         try
         {
             IsBusy = true;
+            OnPropertyChanged(nameof(HasNoParticipants));
 
             var participants =
                 await _tripApiService
@@ -69,12 +79,15 @@ public class ParticipantsViewModel : BaseViewModel
         {
             await Shell.Current.DisplayAlertAsync(
                 "Помилка",
-                $"Не вдалося завантажити учасників: {ex.Message}",
+                UiErrors.ForUser(ex, "Не вдалося завантажити учасників."),
                 "OK");
         }
         finally
         {
             IsBusy = false;
+            OnPropertyChanged(nameof(CountText));
+            OnPropertyChanged(nameof(HasParticipants));
+            OnPropertyChanged(nameof(HasNoParticipants));
         }
     }
 
@@ -115,7 +128,7 @@ public class ParticipantsViewModel : BaseViewModel
         {
             await Shell.Current.DisplayAlertAsync(
                 "Помилка",
-                $"Не вдалося додати учасника: {ex.Message}",
+                UiErrors.ForUser(ex, "Не вдалося додати учасника."),
                 "OK");
         }
     }
@@ -149,7 +162,7 @@ public class ParticipantsViewModel : BaseViewModel
         {
             await Shell.Current.DisplayAlertAsync(
                 "Помилка",
-                $"Не вдалося видалити учасника: {ex.Message}",
+                UiErrors.ForUser(ex, "Не вдалося видалити учасника."),
                 "OK");
         }
     }

@@ -1,3 +1,5 @@
+using TripSplit.Services;
+
 namespace TripSplit.Models;
 
 public class BalanceResult
@@ -8,8 +10,10 @@ public class BalanceResult
 
     public List<Settlement> Settlements { get; set; } = new();
 
+    public List<SettlementPaymentRecord> Payments { get; set; } = new();
+
     public string TotalExpensesText =>
-        $"{TotalExpenses:F2} грн";
+        UiFormat.Money(TotalExpenses);
 }
 
 public class ParticipantBalance
@@ -22,22 +26,31 @@ public class ParticipantBalance
 
     public decimal Owed { get; set; }
 
+    public decimal RepaymentsSent { get; set; }
+
+    public decimal RepaymentsReceived { get; set; }
+
     public decimal Balance { get; set; }
 
+    public string Initial =>
+        UiFormat.Initial(ParticipantName);
+
+    public double BarWidth { get; set; } = 16;
+
     public string PaidText =>
-        $"Сплачено: {Paid:F2} грн";
+        $"Сплачено: {UiFormat.Money(Paid)}";
 
     public string OwedText =>
-        $"Частка витрат: {Owed:F2} грн";
+        $"Частка: {UiFormat.Money(Owed)}";
 
     public string BalanceText
     {
         get
         {
             if (Balance > 0)
-                return $"+{Balance:F2} грн";
+                return $"+{UiFormat.Money(Balance)}";
 
-            return $"{Balance:F2} грн";
+            return UiFormat.Money(Balance);
         }
     }
 
@@ -66,11 +79,55 @@ public class Settlement
 
     public string ToParticipantName { get; set; } = string.Empty;
 
+    public string? ToPaymentLink { get; set; }
+
     public decimal Amount { get; set; }
+
+    public bool HasPaymentLink =>
+        !string.IsNullOrWhiteSpace(ToPaymentLink);
+
+    public string FromInitial =>
+        UiFormat.Initial(FromParticipantName);
+
+    public string ToInitial =>
+        UiFormat.Initial(ToParticipantName);
 
     public string TransferText =>
         $"{FromParticipantName} → {ToParticipantName}";
 
     public string AmountText =>
-        $"{Amount:F2} грн";
+        UiFormat.Money(Amount);
+}
+
+public class SettlementPaymentRecord
+{
+    public int Id { get; set; }
+
+    public int TripId { get; set; }
+
+    public int FromParticipantId { get; set; }
+
+    public string FromParticipantName { get; set; } = string.Empty;
+
+    public int ToParticipantId { get; set; }
+
+    public string ToParticipantName { get; set; } = string.Empty;
+
+    public decimal Amount { get; set; }
+
+    public DateTimeOffset PaidAt { get; set; }
+
+    public string? Note { get; set; }
+
+    public string TransferText =>
+        $"{FromParticipantName} → {ToParticipantName}";
+
+    public string AmountText =>
+        UiFormat.Money(Amount);
+
+    public string DateText =>
+        UiFormat.Date(DateOnly.FromDateTime(PaidAt.UtcDateTime));
+
+    public bool HasNote =>
+        !string.IsNullOrWhiteSpace(Note);
 }

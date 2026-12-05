@@ -25,6 +25,9 @@ public class AppDbContext
     public DbSet<ExpenseShare> ExpenseShares =>
         Set<ExpenseShare>();
 
+    public DbSet<SettlementPayment> SettlementPayments =>
+        Set<SettlementPayment>();
+
     protected override void OnModelCreating(
         ModelBuilder modelBuilder)
     {
@@ -97,5 +100,35 @@ public class AppDbContext
             .Property(
                 share => share.ShareAmount)
             .HasPrecision(18, 2);
+
+        modelBuilder.Entity<Participant>()
+            .Property(participant => participant.PaymentLink)
+            .HasMaxLength(1000);
+
+        modelBuilder.Entity<SettlementPayment>()
+            .HasOne<Trip>()
+            .WithMany()
+            .HasForeignKey(payment => payment.TripId)
+            .OnDelete(DeleteBehavior.Cascade);
+
+        modelBuilder.Entity<SettlementPayment>()
+            .HasOne<Participant>()
+            .WithMany()
+            .HasForeignKey(payment => payment.FromParticipantId)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        modelBuilder.Entity<SettlementPayment>()
+            .HasOne<Participant>()
+            .WithMany()
+            .HasForeignKey(payment => payment.ToParticipantId)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        modelBuilder.Entity<SettlementPayment>()
+            .Property(payment => payment.Amount)
+            .HasPrecision(18, 2);
+
+        modelBuilder.Entity<SettlementPayment>()
+            .Property(payment => payment.Note)
+            .HasMaxLength(500);
     }
 }

@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using TripSplit.Api.Data;
 using TripSplit.Api.DTOs;
+using TripSplit.Api.Services;
 
 namespace TripSplit.Api.Controllers;
 
@@ -47,38 +48,31 @@ public class BalancesController : ControllerBase
                     expenseIds.Contains(share.ExpenseId))
                 .ToListAsync();
 
-        var balances =
-            new List<ParticipantBalanceResponse>();
+        var payments = await _context.SettlementPayments
+            .Where(payment => payment.TripId == tripId)
+            .ToListAsync();
 
-        foreach (var participant in participants)
+        var balances = TripLedger.BuildBalances(
+            participants,
+            expenses,
+            shares,
+            payments);
+
+        var names = participants.ToDictionary(
+            participant => participant.Id,
+            participant => participant.Name);
+
+        var links = participants.ToDictionary(
+            participant => participant.Id,
+            participant => participant.PaymentLink);
+
+        var settlements = TripLedger.CalculateSettlements(balances);
+
+        foreach (var settlement in settlements)
         {
-            var paid = expenses
-                .Where(expense =>
-                    expense.PaidByParticipantId ==
-                    participant.Id)
-                .Sum(expense => expense.Amount);
-
-            var owed = shares
-                .Where(share =>
-                    share.ParticipantId ==
-                    participant.Id)
-                .Sum(share => share.ShareAmount);
-
-            var balance = paid - owed;
-
-            balances.Add(
-                new ParticipantBalanceResponse
-                {
-                    ParticipantId = participant.Id,
-                    ParticipantName = participant.Name,
-                    Paid = decimal.Round(paid, 2),
-                    Owed = decimal.Round(owed, 2),
-                    Balance = decimal.Round(balance, 2)
-                });
+            settlement.ToPaymentLink =
+                links.GetValueOrDefault(settlement.ToParticipantId);
         }
-
-        var settlements =
-            CalculateSettlements(balances);
 
         return Ok(
             new BalanceResponse
@@ -91,112 +85,27 @@ public class BalancesController : ControllerBase
 
                 Balances = balances,
 
-                Settlements = settlements
-            });
-    }
+                Settlements = settlements,
 
-    private static List<SettlementResponse>
-        CalculateSettlements(
-            List<ParticipantBalanceResponse> balances)
-    {
-        var creditors = balances
-            .Where(balance => balance.Balance > 0)
-            .Select(balance => new BalanceItem
-            {
-                ParticipantId =
-                    balance.ParticipantId,
-
-                ParticipantName =
-                    balance.ParticipantName,
-
-                Amount =
-                    balance.Balance
-            })
-            .OrderByDescending(item => item.Amount)
-            .ToList();
-
-        var debtors = balances
-            .Where(balance => balance.Balance < 0)
-            .Select(balance => new BalanceItem
-            {
-                ParticipantId =
-                    balance.ParticipantId,
-
-                ParticipantName =
-                    balance.ParticipantName,
-
-                Amount =
-                    -balance.Balance
-            })
-            .OrderByDescending(item => item.Amount)
-            .ToList();
-
-        var settlements =
-            new List<SettlementResponse>();
-
-        var debtorIndex = 0;
-        var creditorIndex = 0;
-
-        while (
-            debtorIndex < debtors.Count &&
-            creditorIndex < creditors.Count)
-        {
-            var debtor =
-                debtors[debtorIndex];
-
-            var creditor =
-                creditors[creditorIndex];
-
-            var amount =
-                Math.Min(
-                    debtor.Amount,
-                    creditor.Amount);
-
-            amount =
-                decimal.Round(amount, 2);
-
-            if (amount > 0)
-            {
-                settlements.Add(
-                    new SettlementResponse
+                Payments = payments
+                    .OrderByDescending(payment => payment.PaidAt)
+                    .ThenByDescending(payment => payment.Id)
+                    .Select(payment => new SettlementPaymentResponse
                     {
-                        FromParticipantId =
-                            debtor.ParticipantId,
-
-                        FromParticipantName =
-                            debtor.ParticipantName,
-
-                        ToParticipantId =
-                            creditor.ParticipantId,
-
-                        ToParticipantName =
-                            creditor.ParticipantName,
-
-                        Amount = amount
-                    });
-            }
-
-            debtor.Amount -= amount;
-            creditor.Amount -= amount;
-
-            if (debtor.Amount == 0)
-                debtorIndex++;
-
-            if (creditor.Amount == 0)
-                creditorIndex++;
-        }
-
-        return settlements;
-    }
-
-    private class BalanceItem
-    {
-        public int ParticipantId { get; set; }
-
-        public string ParticipantName { get; set; }
-            = string.Empty;
-
-        public decimal Amount { get; set; }
+                        Id = payment.Id,
+                        TripId = payment.TripId,
+                        FromParticipantId = payment.FromParticipantId,
+                        FromParticipantName = names.GetValueOrDefault(
+                            payment.FromParticipantId) ?? string.Empty,
+                        ToParticipantId = payment.ToParticipantId,
+                        ToParticipantName = names.GetValueOrDefault(
+                            payment.ToParticipantId) ?? string.Empty,
+                        Amount = payment.Amount,
+                        PaidAt = payment.PaidAt,
+                        Note = payment.Note
+                    })
+                    .ToList()
+            });
     }
 
     private async Task<bool> OwnsTripAsync(int tripId)

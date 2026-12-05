@@ -27,7 +27,7 @@ public class AppNavigationService
             _serviceProvider
                 .GetRequiredService<AppShell>();
 
-        window.Page = shell;
+        ShowPage(window, shell);
 
         return Task.CompletedTask;
     }
@@ -46,8 +46,12 @@ public class AppNavigationService
             _serviceProvider
                 .GetRequiredService<LoginPage>();
 
-        window.Page =
-            new NavigationPage(loginPage);
+        ShowPage(window, new NavigationPage(loginPage));
+    }
+
+    private static void ShowPage(Window window, Page page)
+    {
+        window.Page = page;
     }
 
     public async Task ShowRegisterAsync()

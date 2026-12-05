@@ -18,6 +18,38 @@ public partial class BalancesPage : ContentPage
         _viewModel = viewModel;
 
         BindingContext = _viewModel;
+        SizeChanged += (_, _) => UpdateLayout();
+    }
+
+    private void UpdateLayout()
+    {
+        ContentHost.HorizontalOptions = LayoutOptions.Fill;
+        ContentHost.WidthRequest = -1;
+
+        if (Width <= 0)
+            return;
+
+        var wide = Width >= ResponsiveLayout.Wide;
+
+        Heading.FontSize = Width >= ResponsiveLayout.Expanded
+            ? 36
+            : wide
+                ? 34
+                : 28;
+
+        Grid.SetColumnSpan(BalanceColumn, wide ? 1 : 2);
+        Grid.SetRow(SettleColumn, wide ? 0 : 1);
+        Grid.SetColumn(SettleColumn, wide ? 1 : 0);
+        Grid.SetColumnSpan(SettleColumn, wide ? 1 : 2);
+
+        var modalWidth = Math.Min(520, Math.Max(280, Width - 48));
+        PayCard.WidthRequest = modalWidth;
+        ConfirmCard.WidthRequest = modalWidth;
+    }
+
+    private async void OnBackClicked(object? sender, EventArgs e)
+    {
+        await Shell.Current.GoToAsync("..");
     }
 
     protected override async void OnAppearing()
@@ -33,6 +65,8 @@ public partial class BalancesPage : ContentPage
 
         _viewModel.TripId =
             tripId;
+
+        Chrome.TripId = tripId;
 
         await _viewModel.LoadAsync();
     }

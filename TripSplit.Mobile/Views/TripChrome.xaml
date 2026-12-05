@@ -1,0 +1,188 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentView
+    x:Class="TripSplit.Views.TripChrome"
+    xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+    xmlns:views="clr-namespace:TripSplit.Views">
+    <ContentView.ControlTemplate>
+        <ControlTemplate>
+            <Grid
+                ColumnDefinitions="248,*"
+                BackgroundColor="#F6F5F1"
+                StyleId="ChromeRoot">
+
+                <Grid
+                    StyleId="Sidebar"
+                    BackgroundColor="#FBFAF7"
+                    Padding="20,28,20,18"
+                    RowDefinitions="Auto,*,Auto">
+
+                    <HorizontalStackLayout Spacing="10" Margin="10,0,10,36">
+                        <Border
+                            BackgroundColor="#3157D5"
+                            StrokeThickness="0"
+                            WidthRequest="38"
+                            HeightRequest="38"
+                            StrokeShape="RoundRectangle 12"
+                            Rotation="-3"
+                            VerticalOptions="Center">
+                            <views:LineIcon
+                                Name="plane"
+                                IconColor="White"
+                                WidthRequest="18"
+                                HeightRequest="18"
+                                Rotation="3"
+                                HorizontalOptions="Center"
+                                VerticalOptions="Center" />
+                        </Border>
+                        <Label VerticalOptions="Center" FontSize="22" FontFamily="OpenSansSemibold" CharacterSpacing="-0.6">
+                            <Label.FormattedText>
+                                <FormattedString>
+                                    <Span Text="Trip" TextColor="#10213B" />
+                                    <Span Text="Split" TextColor="#3157D5" />
+                                </FormattedString>
+                            </Label.FormattedText>
+                        </Label>
+                    </HorizontalStackLayout>
+
+                    <VerticalStackLayout
+                        StyleId="NavHost"
+                        Grid.Row="1"
+                        Spacing="5" />
+
+                    <VerticalStackLayout Grid.Row="2" Spacing="4">
+                        <Grid
+                            ColumnDefinitions="38,*,Auto"
+                            ColumnSpacing="10"
+                            Padding="8,13,8,10">
+                            <Border
+                                BackgroundColor="#CBE6D9"
+                                StrokeThickness="0"
+                                WidthRequest="36"
+                                HeightRequest="36"
+                                StrokeShape="Ellipse"
+                                VerticalOptions="Center">
+                                <Label
+                                    StyleId="UserInitial"
+                                    Text="?"
+                                    FontSize="11"
+                                    FontFamily="OpenSansSemibold"
+                                    TextColor="#184B3E"
+                                    HorizontalOptions="Center"
+                                    VerticalOptions="Center" />
+                            </Border>
+                            <VerticalStackLayout Grid.Column="1" VerticalOptions="Center" Spacing="1">
+                                <Label
+                                    StyleId="UserName"
+                                    Text="Акаунт"
+                                    FontFamily="OpenSansSemibold"
+                                    FontSize="12"
+                                    TextColor="#10213B"
+                                    LineBreakMode="TailTruncation" />
+                                <Label
+                                    StyleId="UserEmail"
+                                    Text=""
+                                    FontSize="10"
+                                    TextColor="#8A929D"
+                                    LineBreakMode="TailTruncation" />
+                            </VerticalStackLayout>
+                        </Grid>
+                        <Button
+                            StyleId="LogoutButton"
+                            Text="Вийти"
+                            BackgroundColor="Transparent"
+                            TextColor="#7F8997"
+                            FontFamily="OpenSansSemibold"
+                            FontSize="13"
+                            HorizontalOptions="Fill"
+                            HeightRequest="42"
+                            CornerRadius="12"
+                            Padding="14,0" />
+                    </VerticalStackLayout>
+                </Grid>
+
+                <BoxView
+                    WidthRequest="1"
+                    HorizontalOptions="End"
+                    Color="#E6E6E2"
+                    InputTransparent="True" />
+
+                <Grid
+                    StyleId="MainColumn"
+                    Grid.Column="1"
+                    RowDefinitions="Auto,*,Auto"
+                    BackgroundColor="#F6F5F1">
+                    <Grid
+                        StyleId="Topbar"
+                        HeightRequest="74"
+                        Padding="28,0"
+                        ColumnDefinitions="*,Auto"
+                        BackgroundColor="#F6F5F1">
+                        <HorizontalStackLayout
+                            StyleId="MobileBrand"
+                            Spacing="10"
+                            IsVisible="False"
+                            VerticalOptions="Center">
+                            <Border
+                                BackgroundColor="#3157D5"
+                                StrokeThickness="0"
+                                WidthRequest="34"
+                                HeightRequest="34"
+                                StrokeShape="RoundRectangle 10"
+                                VerticalOptions="Center">
+                                <views:LineIcon
+                                    Name="plane"
+                                    IconColor="White"
+                                    WidthRequest="16"
+                                    HeightRequest="16"
+                                    HorizontalOptions="Center"
+                                    VerticalOptions="Center" />
+                            </Border>
+                            <Label
+                                Text="TripSplit"
+                                FontFamily="OpenSansSemibold"
+                                FontSize="18"
+                                TextColor="#10213B"
+                                VerticalOptions="Center" />
+                        </HorizontalStackLayout>
+                        <Border
+                            Grid.Column="1"
+                            BackgroundColor="#CBE6D9"
+                            StrokeThickness="0"
+                            WidthRequest="36"
+                            HeightRequest="36"
+                            StrokeShape="Ellipse"
+                            HorizontalOptions="End"
+                            VerticalOptions="Center">
+                            <Label
+                                StyleId="TopInitial"
+                                Text="?"
+                                FontSize="11"
+                                FontFamily="OpenSansSemibold"
+                                TextColor="#184B3E"
+                                HorizontalOptions="Center"
+                                VerticalOptions="Center" />
+                        </Border>
+                    </Grid>
+                    <Border
+                        StyleId="Surface"
+                        Grid.Row="1"
+                        Padding="0"
+                        Margin="0"
+                        StrokeThickness="0"
+                        BackgroundColor="Transparent">
+                        <ContentPresenter />
+                    </Border>
+                    <Grid
+                        StyleId="BottomNav"
+                        Grid.Row="2"
+                        BackgroundColor="#FFFEFA"
+                        Padding="4,6,4,8"
+                        ColumnDefinitions="*,*,*,*,*"
+                        HeightRequest="70"
+                        IsVisible="False" />
+                </Grid>
+            </Grid>
+        </ControlTemplate>
+    </ContentView.ControlTemplate>
+</ContentView>
