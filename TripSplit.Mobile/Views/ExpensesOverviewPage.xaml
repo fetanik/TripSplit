@@ -8,7 +8,7 @@
     xmlns:views="clr-namespace:TripSplit.Views"
     Shell.NavBarIsVisible="False"
     Shell.TabBarIsVisible="False"
-    BackgroundColor="#F6F5F1"
+    BackgroundColor="{StaticResource Canvas}"
     Title="Витрати">
 
     <chrome:TripChrome Section="expenses">
@@ -78,7 +78,7 @@
                                         StrokeShape="RoundRectangle 14">
                                         <views:LineIcon
                                             Name="receipt"
-                                            IconColor="#3157D5"
+                                            IconColor="#4A914D"
                                             WidthRequest="18"
                                             HeightRequest="18"
                                             HorizontalOptions="Center"

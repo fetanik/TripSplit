@@ -39,7 +39,8 @@ public class OverviewController : ControllerBase
                 PaidByName = data.ParticipantNames
                     .GetValueOrDefault(expense.PaidByParticipantId)
                     ?? string.Empty,
-                Date = expense.Date
+                Date = expense.Date,
+                Category = ExpenseCategories.Normalize(expense.Category)
             })
             .ToList();
 

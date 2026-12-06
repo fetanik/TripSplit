@@ -17,6 +17,10 @@ public class ExpenseFormViewModel : BaseViewModel
     private Participant? _selectedPayer;
     private DateTime? _expenseDate = DateTime.Today;
     private string _note = string.Empty;
+    private string _storedNote = string.Empty;
+    private string _category = "Інше";
+    private string _splitMode = "Порівну";
+    private string _splitHint = "Сума ділиться порівну між вибраними.";
 
     public int TripId { get; set; }
 
@@ -88,6 +92,53 @@ public class ExpenseFormViewModel : BaseViewModel
             value);
     }
 
+    public IReadOnlyList<string> Categories { get; } = ExpenseCategories.All;
+
+    public IReadOnlyList<string> SplitModes { get; } =
+        ["Порівну", "Сумами", "Відсотками"];
+
+    public string Category
+    {
+        get => _category;
+        set => SetProperty(ref _category, value);
+    }
+
+    public string SplitMode
+    {
+        get => _splitMode;
+        set
+        {
+            if (!SetProperty(ref _splitMode, value))
+                return;
+
+            SplitHint = value switch
+            {
+                "Сумами" => "Сума часток має точно дорівнювати витраті.",
+                "Відсотками" => "Сума відсотків має бути 100%.",
+                _ => "Сума ділиться порівну між вибраними."
+            };
+            foreach (var item in ParticipantSelections)
+                item.ShowShare = value is "Сумами" or "Відсотками";
+            OnPropertyChanged(nameof(IsEqualSplit));
+            OnPropertyChanged(nameof(IsAmountSplit));
+            OnPropertyChanged(nameof(IsPercentSplit));
+        }
+    }
+
+    public bool IsEqualSplit => SplitMode == "Порівну";
+
+    public bool IsAmountSplit => SplitMode == "Сумами";
+
+    public bool IsPercentSplit => SplitMode == "Відсотками";
+
+    public ICommand SetSplitModeCommand { get; }
+
+    public string SplitHint
+    {
+        get => _splitHint;
+        set => SetProperty(ref _splitHint, value);
+    }
+
     public ObservableCollection<Participant> Payers { get; }
         = new();
 
@@ -106,6 +157,11 @@ public class ExpenseFormViewModel : BaseViewModel
             new Command(
                 async () =>
                     await SaveAsync());
+        SetSplitModeCommand = new Command<string>(mode =>
+        {
+            if (!string.IsNullOrWhiteSpace(mode))
+                SplitMode = mode;
+        });
     }
 
     public async Task LoadAsync()
@@ -172,7 +228,10 @@ public class ExpenseFormViewModel : BaseViewModel
 
         Title = string.Empty;
         AmountText = string.Empty;
+        _storedNote = string.Empty;
         Note = string.Empty;
+        Category = "Інше";
+        SplitMode = "Порівну";
         ExpenseDate = DateTime.Today;
 
         SelectedPayer =
@@ -191,7 +250,8 @@ public class ExpenseFormViewModel : BaseViewModel
                     Name =
                         participant.Name,
 
-                    IsSelected = true
+                    IsSelected = true,
+                    ShowShare = SplitMode is "Сумами" or "Відсотками"
                 });
         }
     }
@@ -234,8 +294,19 @@ public class ExpenseFormViewModel : BaseViewModel
             expense.Date.ToDateTime(
                 TimeOnly.MinValue);
 
-        Note =
-            expense.Note;
+        _storedNote = expense.Note ?? string.Empty;
+        Note = _storedNote.Trim() == CourseNote.Marker
+            ? string.Empty
+            : _storedNote;
+        Category = string.IsNullOrWhiteSpace(expense.Category)
+            ? "Інше"
+            : expense.Category;
+        SplitMode = expense.SplitMode switch
+        {
+            "amounts" => "Сумами",
+            "percents" => "Відсотками",
+            _ => "Порівну"
+        };
 
         SelectedPayer =
             Payers.FirstOrDefault(
@@ -265,7 +336,14 @@ public class ExpenseFormViewModel : BaseViewModel
 
                     IsSelected =
                         selectedIds.Contains(
-                            participant.Id)
+                            participant.Id),
+                    ShareText = expense.Shares
+                        .FirstOrDefault(share => share.ParticipantId == participant.Id) is { } share
+                        ? (expense.SplitMode == "percents"
+                            ? share.SharePercent?.ToString("0.##", CultureInfo.CurrentCulture)
+                            : share.ShareAmount.ToString("0.##", CultureInfo.CurrentCulture)) ?? string.Empty
+                        : string.Empty,
+                    ShowShare = expense.SplitMode is "amounts" or "percents"
                 });
         }
     }
@@ -311,17 +389,11 @@ public class ExpenseFormViewModel : BaseViewModel
             return;
         }
 
-        var selectedParticipantIds =
-            ParticipantSelections
-                .Where(
-                    participant =>
-                        participant.IsSelected)
-                .Select(
-                    participant =>
-                        participant.ParticipantId)
-                .ToList();
+        var selected = ParticipantSelections
+            .Where(participant => participant.IsSelected)
+            .ToList();
 
-        if (selectedParticipantIds.Count == 0)
+        if (selected.Count == 0)
         {
             await Shell.Current.DisplayAlertAsync(
                 "Помилка",
@@ -329,6 +401,57 @@ public class ExpenseFormViewModel : BaseViewModel
                 "OK");
 
             return;
+        }
+
+        var mode = SplitMode switch
+        {
+            "Сумами" => "amounts",
+            "Відсотками" => "percents",
+            _ => "equal"
+        };
+        var shares = new List<ShareRequest>();
+        if (mode != "equal")
+        {
+            decimal running = 0;
+            foreach (var participant in selected)
+            {
+                if (!TryParseAmount(participant.ShareText, out var share) || share <= 0)
+                {
+                    await Shell.Current.DisplayAlertAsync(
+                        "Помилка",
+                        mode == "amounts"
+                            ? "Вкажіть додатну суму для кожного вибраного учасника."
+                            : "Вкажіть додатний відсоток для кожного вибраного учасника.",
+                        "OK");
+                    return;
+                }
+
+                running += decimal.Round(share, 2);
+                shares.Add(new ShareRequest
+                {
+                    ParticipantId = participant.ParticipantId,
+                    Amount = mode == "amounts" ? decimal.Round(share, 2) : null,
+                    Percent = mode == "percents" ? decimal.Round(share, 2) : null
+                });
+            }
+
+            if (mode == "amounts" && decimal.Round(running, 2) != amount)
+            {
+                await Shell.Current.DisplayAlertAsync(
+                    "Помилка",
+                    $"Сума часток {running:0.00} не дорівнює витраті {amount:0.00}.",
+                    "OK");
+                return;
+            }
+
+            if (mode == "percents" && decimal.Round(running, 2) != 100m)
+            {
+                await Shell.Current.DisplayAlertAsync(
+                    "Помилка",
+                    $"Сума відсотків {running:0.##} має бути 100.",
+                    "OK");
+                return;
+            }
         }
 
         var expenseDate =
@@ -387,12 +510,13 @@ public class ExpenseFormViewModel : BaseViewModel
 
                     Date = expenseDate,
 
-                    Note =
-                        Note?.Trim() ??
-                        string.Empty,
+                    Note = ResolveNote(),
 
+                    Category = Category,
+                    SplitMode = mode,
                     ParticipantIds =
-                        selectedParticipantIds
+                        selected.Select(item => item.ParticipantId).ToList(),
+                    Shares = shares
                 };
 
             if (IsEditMode)
@@ -427,6 +551,16 @@ public class ExpenseFormViewModel : BaseViewModel
         {
             IsBusy = false;
         }
+    }
+
+    private string ResolveNote()
+    {
+        var typed = Note?.Trim() ?? string.Empty;
+        if (typed.Length == 0 &&
+            _storedNote.Trim() == CourseNote.Marker)
+            return CourseNote.Marker;
+
+        return typed;
     }
 
     private static bool TryParseAmount(

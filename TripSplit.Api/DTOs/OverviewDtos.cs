@@ -15,6 +15,8 @@ public class OwnerExpenseResponse
     public string PaidByName { get; set; } = string.Empty;
 
     public DateOnly Date { get; set; }
+
+    public string Category { get; set; } = "Інше";
 }
 
 public class TripSettlementsResponse

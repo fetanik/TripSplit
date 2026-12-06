@@ -1,0 +1,169 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage
+    x:Class="TripSplit.Views.ItineraryPage"
+    xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+    xmlns:chrome="clr-namespace:TripSplit.Views"
+    xmlns:views="clr-namespace:TripSplit.Views"
+    Shell.NavBarIsVisible="False"
+    Shell.TabBarIsVisible="False"
+    BackgroundColor="{StaticResource Canvas}"
+    Title="Маршрут">
+    <chrome:TripChrome x:Name="Chrome" Section="trips">
+        <ScrollView>
+            <Grid x:Name="RouteGrid" Padding="20" ColumnDefinitions="*,320" ColumnSpacing="16" RowDefinitions="Auto">
+                <VerticalStackLayout Spacing="14">
+                    <Button Text="Назад" Style="{StaticResource SecondaryButton}" Clicked="OnBackClicked" />
+                    <Label Text="Маршрут подорожі" Style="{StaticResource PageTitle}" />
+                    <Label Text="{Binding TripName}" FontFamily="OpenSansSemibold" FontSize="18" TextColor="{StaticResource Ink}" />
+                    <Border Style="{StaticResource Card}" Padding="12" HorizontalOptions="Start" StrokeShape="RoundRectangle 14">
+                        <Label Text="{Binding PlannedCostText, StringFormat='Орієнтовно {0}'}" FontFamily="OpenSansSemibold" />
+                    </Border>
+                    <Button Text="Додати активність" Style="{StaticResource PrimaryButton}" Command="{Binding ShowFormCommand}" />
+                    <ActivityIndicator IsRunning="{Binding IsBusy}" IsVisible="{Binding IsBusy}" Color="{StaticResource Primary}" HorizontalOptions="Start" />
+                    <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8">
+                        <Button Text="Раніше" Style="{StaticResource SecondaryButton}" IsVisible="{Binding CanShowEarlier}" Command="{Binding ShowEarlierCommand}" VerticalOptions="Center" />
+                        <ScrollView Grid.Column="1" Orientation="Horizontal" HorizontalScrollBarVisibility="Never">
+                        <HorizontalStackLayout BindableLayout.ItemsSource="{Binding Days}" Spacing="8">
+                            <BindableLayout.ItemTemplate>
+                                <DataTemplate>
+                                    <Border
+                                        Padding="8,10"
+                                        WidthRequest="64"
+                                        HeightRequest="64"
+                                        StrokeThickness="0"
+                                        StrokeShape="RoundRectangle 14"
+                                        BackgroundColor="{StaticResource Surface}">
+                                        <Border.Triggers>
+                                            <DataTrigger TargetType="Border" Binding="{Binding IsSelected}" Value="True">
+                                                <Setter Property="BackgroundColor" Value="{StaticResource Primary}" />
+                                            </DataTrigger>
+                                        </Border.Triggers>
+                                        <Border.GestureRecognizers>
+                                            <TapGestureRecognizer
+                                                Command="{Binding Source={RelativeSource AncestorType={x:Type ContentPage}}, Path=BindingContext.SelectDayCommand}"
+                                                CommandParameter="{Binding .}" />
+                                        </Border.GestureRecognizers>
+                                        <VerticalStackLayout Spacing="2">
+                                            <Label Text="{Binding WeekLabel}" FontSize="11" HorizontalTextAlignment="Center">
+                                                <Label.Triggers>
+                                                    <DataTrigger TargetType="Label" Binding="{Binding IsSelected}" Value="True">
+                                                        <Setter Property="TextColor" Value="White" />
+                                                    </DataTrigger>
+                                                    <DataTrigger TargetType="Label" Binding="{Binding IsSelected}" Value="False">
+                                                        <Setter Property="TextColor" Value="{StaticResource Muted}" />
+                                                    </DataTrigger>
+                                                </Label.Triggers>
+                                            </Label>
+                                            <Label Text="{Binding DayLabel}" FontFamily="OpenSansSemibold" FontSize="18" HorizontalTextAlignment="Center">
+                                                <Label.Triggers>
+                                                    <DataTrigger TargetType="Label" Binding="{Binding IsSelected}" Value="True">
+                                                        <Setter Property="TextColor" Value="White" />
+                                                    </DataTrigger>
+                                                    <DataTrigger TargetType="Label" Binding="{Binding IsSelected}" Value="False">
+                                                        <Setter Property="TextColor" Value="{StaticResource Ink}" />
+                                                    </DataTrigger>
+                                                </Label.Triggers>
+                                            </Label>
+                                        </VerticalStackLayout>
+                                    </Border>
+                                </DataTemplate>
+                            </BindableLayout.ItemTemplate>
+                        </HorizontalStackLayout>
+                        </ScrollView>
+                        <Button Grid.Column="2" Text="Далі" Style="{StaticResource SecondaryButton}" IsVisible="{Binding CanShowLater}" Command="{Binding ShowLaterCommand}" VerticalOptions="Center" />
+                    </Grid>
+                    <Border Style="{StaticResource Card}" Padding="16" IsVisible="{Binding IsEmpty}" HorizontalOptions="Start">
+                        <Label Text="На цей день ще нічого не заплановано. Додайте активність кнопкою вище." Style="{StaticResource SecondaryLabel}" />
+                    </Border>
+                    <VerticalStackLayout BindableLayout.ItemsSource="{Binding Entries}" Spacing="6">
+                        <BindableLayout.ItemTemplate>
+                            <DataTemplate>
+                                <Grid ColumnDefinitions="16,*" ColumnSpacing="8" IsVisible="{Binding IsActivity}">
+                                    <BoxView WidthRequest="2" Color="{StaticResource Primary}" HorizontalOptions="Center" />
+                                    <Border Grid.Column="1" Style="{StaticResource Card}" Padding="10,8" StrokeShape="RoundRectangle 14">
+                                        <Grid ColumnDefinitions="44,28,*,Auto,Auto" ColumnSpacing="8">
+                                            <Label Text="{Binding Activity.TimeLabel}" FontFamily="OpenSansSemibold" FontSize="13" VerticalOptions="Center" />
+                                            <views:LineIcon Grid.Column="1" Name="{Binding Activity.IconName}" IconColor="{StaticResource Primary}" WidthRequest="18" HeightRequest="18" VerticalOptions="Center" />
+                                            <VerticalStackLayout Grid.Column="2" Spacing="1" VerticalOptions="Center">
+                                                <Label Text="{Binding Activity.Title}" FontFamily="OpenSansSemibold" FontSize="14" LineBreakMode="TailTruncation" />
+                                                <Label Text="{Binding Activity.PlaceLine}" FontSize="12" TextColor="{StaticResource Muted}" LineBreakMode="TailTruncation" />
+                                            </VerticalStackLayout>
+                                            <VerticalStackLayout Grid.Column="3" Spacing="2" VerticalOptions="Center">
+                                                <Label Text="{Binding Activity.CostText}" FontFamily="OpenSansSemibold" FontSize="13" HorizontalTextAlignment="End" />
+                                                <Label Text="{Binding Activity.StatusLabel}" FontSize="11" HorizontalTextAlignment="End">
+                                                    <Label.Triggers>
+                                                        <DataTrigger TargetType="Label" Binding="{Binding Activity.IsCompleted}" Value="True">
+                                                            <Setter Property="TextColor" Value="{StaticResource Success}" />
+                                                        </DataTrigger>
+                                                        <DataTrigger TargetType="Label" Binding="{Binding Activity.IsCompleted}" Value="False">
+                                                            <Setter Property="TextColor" Value="{StaticResource Tertiary}" />
+                                                        </DataTrigger>
+                                                    </Label.Triggers>
+                                                </Label>
+                                            </VerticalStackLayout>
+                                            <Button
+                                                Grid.Column="4"
+                                                Text="⋯"
+                                                WidthRequest="40"
+                                                HeightRequest="40"
+                                                Padding="0"
+                                                CornerRadius="10"
+                                                BackgroundColor="{StaticResource Secondary}"
+                                                TextColor="{StaticResource Ink}"
+                                                FontSize="18"
+                                                VerticalOptions="Center"
+                                                Command="{Binding Source={RelativeSource AncestorType={x:Type ContentPage}}, Path=BindingContext.MenuCommand}"
+                                                CommandParameter="{Binding Activity}" />
+                                        </Grid>
+                                    </Border>
+                                </Grid>
+                            </DataTemplate>
+                        </BindableLayout.ItemTemplate>
+                    </VerticalStackLayout>
+                </VerticalStackLayout>
+
+                <Border
+                    x:Name="FormCard"
+                    Grid.Column="1"
+                    Style="{StaticResource Card}"
+                    StrokeShape="RoundRectangle 18"
+                    IsVisible="{Binding IsFormOpen}"
+                    VerticalOptions="Start">
+                    <VerticalStackLayout Spacing="10">
+                        <Label Text="{Binding FormTitle}" Style="{StaticResource SectionTitle}" />
+                        <Label Text="Назва" Style="{StaticResource FieldLabel}" />
+                        <Border Style="{StaticResource FieldHost}"><Entry Placeholder="Назва" Text="{Binding Title}" /></Border>
+                        <Label Text="Місце" Style="{StaticResource FieldLabel}" />
+                        <Border Style="{StaticResource FieldHost}"><Entry Placeholder="Місце" Text="{Binding Place}" /></Border>
+                        <Label Text="Категорія" Style="{StaticResource FieldLabel}" />
+                        <Border Style="{StaticResource FieldHost}">
+                            <Picker Title="Категорія" ItemsSource="{Binding Categories}" SelectedItem="{Binding Category}" />
+                        </Border>
+                        <Label Text="Дата" Style="{StaticResource FieldLabel}" />
+                        <Border Style="{StaticResource FieldHost}"><DatePicker Date="{Binding Date}" /></Border>
+                        <HorizontalStackLayout Spacing="8">
+                            <CheckBox IsChecked="{Binding HasTime}" />
+                            <Label Text="Час" VerticalOptions="Center" />
+                        </HorizontalStackLayout>
+                        <Border Style="{StaticResource FieldHost}" IsVisible="{Binding HasTime}">
+                            <TimePicker Time="{Binding Time}" />
+                        </Border>
+                        <Label Text="Орієнтовна вартість" Style="{StaticResource FieldLabel}" />
+                        <Border Style="{StaticResource FieldHost}">
+                            <Entry Placeholder="Необов'язково" Text="{Binding CostText}" Keyboard="Numeric" />
+                        </Border>
+                        <Label Text="Нотатки" Style="{StaticResource FieldLabel}" />
+                        <Border Style="{StaticResource FieldHost}" Padding="12,8">
+                            <Editor Placeholder="Нотатки" Text="{Binding Notes}" AutoSize="TextChanges" HeightRequest="80" />
+                        </Border>
+                        <HorizontalStackLayout Spacing="8">
+                            <Button Text="Зберегти" Style="{StaticResource PrimaryButton}" Command="{Binding SaveCommand}" IsEnabled="{Binding IsNotBusy}" />
+                            <Button Text="Скасувати" Style="{StaticResource SecondaryButton}" Command="{Binding CancelFormCommand}" />
+                        </HorizontalStackLayout>
+                    </VerticalStackLayout>
+                </Border>
+            </Grid>
+        </ScrollView>
+    </chrome:TripChrome>
+</ContentPage>

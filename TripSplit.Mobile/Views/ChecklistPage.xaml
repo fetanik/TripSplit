@@ -1,0 +1,74 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage
+    x:Class="TripSplit.Views.ChecklistPage"
+    xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+    xmlns:chrome="clr-namespace:TripSplit.Views"
+    xmlns:views="clr-namespace:TripSplit.Views"
+    Shell.NavBarIsVisible="False"
+    Shell.TabBarIsVisible="False"
+    BackgroundColor="{StaticResource Canvas}"
+    Title="Підготовка">
+    <chrome:TripChrome x:Name="Chrome" Section="trips">
+        <ScrollView>
+            <VerticalStackLayout Padding="24" Spacing="16">
+                <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
+                    <Button Text="Назад" Style="{StaticResource SecondaryButton}" Clicked="OnBackClicked" VerticalOptions="Center" />
+                    <Label Grid.Column="1" Text="Підготовка" Style="{StaticResource PageTitle}" VerticalOptions="Center" />
+                    <Border Grid.Column="2" Style="{StaticResource FieldHost}" WidthRequest="220" VerticalOptions="Center">
+                        <Picker Title="Фільтр" ItemsSource="{Binding Filters}" SelectedItem="{Binding Filter}" />
+                    </Border>
+                </Grid>
+                <Border Style="{StaticResource Card}" Padding="14,12" StrokeShape="RoundRectangle 16" HorizontalOptions="Fill">
+                    <Grid ColumnDefinitions="Auto,Auto,*" ColumnSpacing="16">
+                        <Label Text="{Binding PercentText}" FontFamily="OpenSansSemibold" FontSize="32" TextColor="{StaticResource Primary}" VerticalOptions="Center" />
+                        <VerticalStackLayout Grid.Column="1" Spacing="2" VerticalOptions="Center">
+                            <Label Text="Готовність" Style="{StaticResource SecondaryLabel}" />
+                            <Label Text="{Binding ProgressText}" FontFamily="OpenSansSemibold" />
+                        </VerticalStackLayout>
+                        <views:ShareMeter Grid.Column="2" Progress="{Binding Progress}" FillColor="{StaticResource Primary}" VerticalOptions="Center" />
+                    </Grid>
+                </Border>
+                <ActivityIndicator IsRunning="{Binding IsBusy}" IsVisible="{Binding IsBusy}" Color="{StaticResource Primary}" HorizontalOptions="Start" />
+                <Label Text="Пунктів за цим фільтром немає." IsVisible="{Binding IsEmpty}" Style="{StaticResource SecondaryLabel}" />
+                <VerticalStackLayout BindableLayout.ItemsSource="{Binding Rows}" Spacing="8">
+                    <BindableLayout.ItemTemplate>
+                        <DataTemplate>
+                            <VerticalStackLayout Spacing="6">
+                                <Label Text="{Binding Header}" IsVisible="{Binding IsHeader}" FontFamily="OpenSansSemibold" TextColor="{StaticResource Primary}" Margin="0,8,0,0" />
+                                <Border Style="{StaticResource Card}" Padding="10,8" StrokeShape="RoundRectangle 14" IsVisible="{Binding IsItem}">
+                                    <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="8">
+                                        <CheckBox IsChecked="{Binding Item.IsCompleted, Mode=OneWay}" VerticalOptions="Center" CheckedChanged="OnItemChecked" />
+                                        <Label Grid.Column="1" Text="{Binding Item.Title}" FontFamily="OpenSansSemibold" VerticalOptions="Center" LineBreakMode="WordWrap">
+                                            <Label.Triggers>
+                                                <DataTrigger TargetType="Label" Binding="{Binding Item.IsCompleted}" Value="True">
+                                                    <Setter Property="TextDecorations" Value="Strikethrough" />
+                                                    <Setter Property="TextColor" Value="{StaticResource Muted}" />
+                                                </DataTrigger>
+                                            </Label.Triggers>
+                                        </Label>
+                                        <Button Grid.Column="2" Text="Змінити" FontSize="12" HeightRequest="32" Padding="10,0" CornerRadius="8" BackgroundColor="Transparent" TextColor="{StaticResource Primary}" Command="{Binding Source={RelativeSource AncestorType={x:Type ContentPage}}, Path=BindingContext.EditCommand}" CommandParameter="{Binding Item}" />
+                                        <Button Grid.Column="3" Text="Видалити" FontSize="12" HeightRequest="32" Padding="10,0" CornerRadius="8" BackgroundColor="Transparent" TextColor="{StaticResource Danger}" Command="{Binding Source={RelativeSource AncestorType={x:Type ContentPage}}, Path=BindingContext.DeleteCommand}" CommandParameter="{Binding Item}" />
+                                    </Grid>
+                                </Border>
+                            </VerticalStackLayout>
+                        </DataTemplate>
+                    </BindableLayout.ItemTemplate>
+                </VerticalStackLayout>
+                <VerticalStackLayout Spacing="8" MaximumWidthRequest="520" HorizontalOptions="Start">
+                    <Label Text="Новий пункт" Style="{StaticResource FieldLabel}" />
+                    <Border Style="{StaticResource FieldHost}">
+                        <Entry Placeholder="Назва пункту" Text="{Binding Title}" />
+                    </Border>
+                    <Border Style="{StaticResource FieldHost}">
+                        <Picker Title="Категорія" ItemsSource="{Binding Categories}" SelectedItem="{Binding Category}" />
+                    </Border>
+                    <HorizontalStackLayout Spacing="8">
+                        <Button Text="{Binding SaveButtonText}" Style="{StaticResource PrimaryButton}" Command="{Binding SaveCommand}" IsEnabled="{Binding IsNotBusy}" />
+                        <Button Text="Стандартний шаблон" Style="{StaticResource SecondaryButton}" Command="{Binding TemplateCommand}" IsEnabled="{Binding IsNotBusy}" />
+                    </HorizontalStackLayout>
+                </VerticalStackLayout>
+            </VerticalStackLayout>
+        </ScrollView>
+    </chrome:TripChrome>
+</ContentPage>

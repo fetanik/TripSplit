@@ -65,6 +65,14 @@ public partial class AppShell : Shell
             typeof(AddTripPage));
 
         Routing.RegisterRoute(
+            nameof(ItineraryPage),
+            typeof(ItineraryPage));
+
+        Routing.RegisterRoute(
+            nameof(ChecklistPage),
+            typeof(ChecklistPage));
+
+        Routing.RegisterRoute(
             nameof(TripDetailsPage),
             typeof(TripDetailsPage));
 

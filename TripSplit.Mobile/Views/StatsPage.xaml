@@ -7,7 +7,7 @@
     xmlns:views="clr-namespace:TripSplit.Views"
     Shell.NavBarIsVisible="False"
     Shell.TabBarIsVisible="False"
-    BackgroundColor="#F6F5F1"
+    BackgroundColor="{StaticResource Canvas}"
     Title="Статистика">
 
     <chrome:TripChrome Section="stats">
@@ -16,8 +16,24 @@
                 <Label Text="ПІДСУМОК" Style="{StaticResource Eyebrow}" />
                 <Label x:Name="Heading" Text="Статистика" Style="{StaticResource PageTitle}" />
                 <Label
-                    Text="Порівняння подорожей, динаміка витрат і хто скільки оплатив."
+                    Text="Порівняння подорожей, категорій, днів і фінансових підсумків."
                     Style="{StaticResource SecondaryLabel}" />
+
+                <Grid ColumnDefinitions="*,*" ColumnSpacing="12">
+                    <Border Style="{StaticResource FieldHost}">
+                        <Picker
+                            Title="Подорож"
+                            ItemsSource="{Binding TripChoices}"
+                            ItemDisplayBinding="{Binding Label}"
+                            SelectedItem="{Binding SelectedTrip}" />
+                    </Border>
+                    <Border Grid.Column="1" Style="{StaticResource FieldHost}">
+                        <Picker
+                            Title="Категорія"
+                            ItemsSource="{Binding CategoryChoices}"
+                            SelectedItem="{Binding SelectedCategory}" />
+                    </Border>
+                </Grid>
 
                 <ActivityIndicator
                     IsRunning="{Binding IsBusy}"
@@ -28,7 +44,7 @@
                     <Border x:Name="SummaryTotal" Style="{StaticResource Card}" Padding="12">
                         <VerticalStackLayout Spacing="4">
                             <Label Text="Загальні витрати" Style="{StaticResource SecondaryLabel}" />
-                            <Label Text="{Binding TotalText}" FontFamily="OpenSansSemibold" FontSize="16" LineBreakMode="WordWrap" />
+                            <Label Text="{Binding TotalText}" FontFamily="OpenSansSemibold" FontSize="22" LineBreakMode="WordWrap" />
                         </VerticalStackLayout>
                     </Border>
                     <Border x:Name="SummaryTrips" Grid.Column="1" Style="{StaticResource Card}" Padding="12">
@@ -41,6 +57,31 @@
                         <VerticalStackLayout Spacing="4">
                             <Label Text="Кількість витрат" Style="{StaticResource SecondaryLabel}" />
                             <Label Text="{Binding ExpenseCountText}" FontFamily="OpenSansSemibold" FontSize="22" />
+                        </VerticalStackLayout>
+                    </Border>
+                </Grid>
+
+                <Grid
+                    x:Name="FinanceGrid"
+                    ColumnDefinitions="*,*,*"
+                    ColumnSpacing="10"
+                    IsVisible="{Binding HasSummary}">
+                    <Border x:Name="FinanceBudget" Style="{StaticResource Card}" Padding="12">
+                        <VerticalStackLayout Spacing="4">
+                            <Label Text="Бюджет" Style="{StaticResource SecondaryLabel}" />
+                            <Label Text="{Binding BudgetText}" FontFamily="OpenSansSemibold" FontSize="16" />
+                        </VerticalStackLayout>
+                    </Border>
+                    <Border x:Name="FinanceDebt" Grid.Column="1" Style="{StaticResource Card}" Padding="12">
+                        <VerticalStackLayout Spacing="4">
+                            <Label Text="Непогашені борги" Style="{StaticResource SecondaryLabel}" />
+                            <Label Text="{Binding OutstandingText}" FontFamily="OpenSansSemibold" FontSize="16" />
+                        </VerticalStackLayout>
+                    </Border>
+                    <Border x:Name="FinancePaid" Grid.Column="2" Style="{StaticResource Card}" Padding="12">
+                        <VerticalStackLayout Spacing="4">
+                            <Label Text="Здійснені погашення" Style="{StaticResource SecondaryLabel}" />
+                            <Label Text="{Binding RepaidText}" FontFamily="OpenSansSemibold" FontSize="16" />
                         </VerticalStackLayout>
                     </Border>
                 </Grid>
@@ -95,9 +136,9 @@
                     <VerticalStackLayout Spacing="8">
                         <Label Text="Витрати за подорожами" Style="{StaticResource SectionTitle}" />
                         <views:StatChart
-                            Kind="Columns"
+                            Kind="Bars"
                             Series="{Binding TripSeries}"
-                            HeightRequest="250" />
+                            HeightRequest="220" />
                     </VerticalStackLayout>
                 </Border>
 
@@ -108,28 +149,26 @@
                     IsVisible="{Binding HasCharts}">
                     <Border x:Name="PayerCard" Style="{StaticResource Card}" Padding="18,16">
                         <VerticalStackLayout Spacing="6">
-                            <Label Text="Хто оплатив" Style="{StaticResource SectionTitle}" />
+                            <Label Text="Витрати за категоріями" Style="{StaticResource SectionTitle}" />
                             <Label
-                                Text="Категорій витрат у даних немає, тому кільце показує частку кожного платника."
+                                Text="Частка кожної категорії у вибраних витратах."
                                 Style="{StaticResource SecondaryLabel}" />
                             <views:StatChart
                                 x:Name="PayerChart"
                                 Kind="Donut"
-                                Series="{Binding PayerSeries}"
-                                HeightRequest="230" />
+                                Series="{Binding CategorySeries}"
+                                HeightRequest="300" />
                         </VerticalStackLayout>
                     </Border>
                     <Border x:Name="TrendCard" Grid.Column="1" Style="{StaticResource Card}" Padding="18,16">
                         <VerticalStackLayout Spacing="6">
-                            <Label Text="Динаміка витрат" Style="{StaticResource SectionTitle}" />
-                            <Label
-                                Text="Сума витрат за місяцями."
-                                Style="{StaticResource SecondaryLabel}" />
+                            <Label Text="Витрати за днями" Style="{StaticResource SectionTitle}" />
+                            <Label Text="{Binding DayPeriodText}" Style="{StaticResource SecondaryLabel}" />
                             <views:StatChart
                                 x:Name="TrendChart"
                                 Kind="Line"
-                                Series="{Binding MonthSeries}"
-                                HeightRequest="230" />
+                                Series="{Binding DaySeries}"
+                                HeightRequest="260" />
                         </VerticalStackLayout>
                     </Border>
                 </Grid>

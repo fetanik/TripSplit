@@ -1,4 +1,4 @@
-﻿<?xml version="1.0" encoding="utf-8" ?>
+<?xml version="1.0" encoding="utf-8" ?>
 
 <ContentPage
     x:Class="TripSplit.Views.ExpensesPage"
@@ -8,7 +8,7 @@
     xmlns:chrome="clr-namespace:TripSplit.Views"
     Shell.NavBarIsVisible="False"
     Shell.TabBarIsVisible="False"
-    BackgroundColor="#F6F5F1"
+    BackgroundColor="#FFFFFF"
     Title="Витрати">
 
     <chrome:TripChrome x:Name="Chrome">
@@ -18,18 +18,10 @@
             Padding="12,12,12,0"
             ColumnDefinitions="Auto,*,Auto"
             ColumnSpacing="10"
-            HorizontalOptions="Center">
+            HorizontalOptions="Fill">
             <Button
-                Text="←"
-                WidthRequest="44"
-                HeightRequest="44"
-                CornerRadius="22"
-                Padding="0"
-                FontSize="20"
-                BackgroundColor="{StaticResource Surface}"
-                TextColor="{StaticResource Ink}"
-                BorderColor="{StaticResource Line}"
-                BorderWidth="1"
+                Text="Назад"
+                Style="{StaticResource SecondaryButton}"
                 Clicked="OnBackClicked" />
             <VerticalStackLayout Grid.Column="1" Spacing="2" VerticalOptions="Center">
                 <Label
@@ -42,9 +34,8 @@
             </VerticalStackLayout>
             <Button
                 Grid.Column="2"
-                Text="Додати"
+                Text="+ Додати витрату"
                 Style="{StaticResource PrimaryButton}"
-                WidthRequest="120"
                 VerticalOptions="Center"
                 Command="{Binding AddExpenseCommand}" />
         </Grid>
@@ -69,6 +60,16 @@
                             Text="{Binding TotalExpensesText}"
                             FontFamily="OpenSansSemibold"
                             FontSize="26" />
+                        <Label Text="{Binding ExpenseCountText, StringFormat='Витрат: {0}'}" Style="{StaticResource SecondaryLabel}" />
+                        <Label Text="{Binding AverageExpenseText, StringFormat='Середня: {0}'}" Style="{StaticResource SecondaryLabel}" />
+                        <Label Text="За категоріями" FontFamily="OpenSansSemibold" Margin="0,8,0,0" />
+                        <VerticalStackLayout BindableLayout.ItemsSource="{Binding CategoryLines}" Spacing="2">
+                            <BindableLayout.ItemTemplate>
+                                <DataTemplate>
+                                    <Label Text="{Binding .}" Style="{StaticResource SecondaryLabel}" />
+                                </DataTemplate>
+                            </BindableLayout.ItemTemplate>
+                        </VerticalStackLayout>
                     </VerticalStackLayout>
                 </Border>
 
@@ -77,81 +78,49 @@
                     IsVisible="{Binding IsBusy}"
                     HorizontalOptions="Start" />
 
-                <Border
-                    Style="{StaticResource Card}"
-                    Padding="22"
-                    IsVisible="{Binding HasNoExpenses}">
-                    <VerticalStackLayout Spacing="8">
-                        <Label Text="Витрат поки немає" Style="{StaticResource EmptyTitle}" />
-                        <Label
-                            Text="Додайте першу витрату: хто заплатив і між ким поділити."
-                            Style="{StaticResource SecondaryLabel}"
-                            HorizontalTextAlignment="Center" />
-                        <Button
-                            Text="Додати витрату"
-                            Style="{StaticResource PrimaryButton}"
-                            Command="{Binding AddExpenseCommand}" />
-                    </VerticalStackLayout>
-                </Border>
             </VerticalStackLayout>
 
             <ScrollView
                 x:Name="ListPane"
                 Grid.Row="1"
                 Grid.ColumnSpan="2">
+                <VerticalStackLayout Spacing="10" Padding="0,0,0,12">
+                <Border
+                    Style="{StaticResource Card}"
+                    Padding="22"
+                    HorizontalOptions="Start"
+                    IsVisible="{Binding HasNoExpenses}">
+                    <VerticalStackLayout Spacing="8" HorizontalOptions="Start">
+                        <Label Text="Витрат поки немає" FontFamily="OpenSansSemibold" FontSize="18" HorizontalTextAlignment="Start" />
+                        <Label
+                            Text="Першу витрату можна додати кнопкою вгорі сторінки."
+                            Style="{StaticResource SecondaryLabel}"
+                            HorizontalTextAlignment="Start" />
+                    </VerticalStackLayout>
+                </Border>
                 <VerticalStackLayout
                     BindableLayout.ItemsSource="{Binding Expenses}"
-                    Spacing="10"
-                    Padding="0,0,0,12">
+                    Spacing="6">
                     <BindableLayout.ItemTemplate>
                         <DataTemplate>
-                            <Border Style="{StaticResource Card}">
-                                <Border.GestureRecognizers>
-                                    <TapGestureRecognizer
-                                        Command="{Binding Source={x:Reference Page}, Path=BindingContext.EditExpenseCommand}"
-                                        CommandParameter="{Binding .}" />
-                                </Border.GestureRecognizers>
-                                <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
-                                    <Border Style="{StaticResource Avatar}">
-                                        <Label
-                                            Text="{Binding Initial}"
-                                            Style="{StaticResource AvatarLabel}" />
-                                    </Border>
-                                    <VerticalStackLayout Grid.Column="1" Spacing="2" VerticalOptions="Center">
-                                        <Label
-                                            Text="{Binding Title}"
-                                            FontFamily="OpenSansSemibold"
-                                            FontSize="16"
-                                            LineBreakMode="TailTruncation" />
-                                        <Label
-                                            Text="{Binding PaidByText}"
-                                            Style="{StaticResource SecondaryLabel}"
-                                            LineBreakMode="TailTruncation" />
-                                        <Label
-                                            Text="{Binding DateText}"
-                                            Style="{StaticResource SecondaryLabel}" />
-                                        <Label
-                                            Text="{Binding Note}"
-                                            Style="{StaticResource SecondaryLabel}"
-                                            IsVisible="{Binding HasNote}"
-                                            LineBreakMode="WordWrap" />
-                                    </VerticalStackLayout>
-                                    <VerticalStackLayout Grid.Column="2" Spacing="8">
-                                        <Label
-                                            Text="{Binding AmountText}"
-                                            FontFamily="OpenSansSemibold"
-                                            FontSize="16"
-                                            HorizontalTextAlignment="End" />
-                                        <Button
-                                            Text="Видалити"
-                                            Style="{StaticResource DangerButton}"
-                                            Command="{Binding Source={x:Reference Page}, Path=BindingContext.DeleteExpenseCommand}"
-                                            CommandParameter="{Binding .}" />
-                                    </VerticalStackLayout>
-                                </Grid>
+                            <Border Style="{StaticResource Card}" Padding="12,8">
+                                <VerticalStackLayout Spacing="4">
+                                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                                        <Label Text="{Binding Title}" FontFamily="OpenSansSemibold" FontSize="15" LineBreakMode="TailTruncation" VerticalOptions="Center" />
+                                        <Label Grid.Column="1" Text="{Binding AmountText}" FontFamily="OpenSansSemibold" FontSize="15" HorizontalTextAlignment="End" />
+                                    </Grid>
+                                    <Label Text="{Binding Category}" TextColor="{StaticResource Tertiary}" FontSize="12" />
+                                    <Label Text="{Binding MetaText}" FontSize="12" TextColor="{StaticResource Muted}" LineBreakMode="WordWrap" />
+                                    <Label Text="{Binding DisplayNote}" Style="{StaticResource SecondaryLabel}" IsVisible="{Binding HasNote}" LineBreakMode="WordWrap" />
+                                    <HorizontalStackLayout Spacing="4">
+                                        <Button Text="Змінити" FontSize="12" HeightRequest="32" Padding="10,0" CornerRadius="8" BackgroundColor="Transparent" TextColor="{StaticResource Primary}" Command="{Binding Source={x:Reference Page}, Path=BindingContext.EditExpenseCommand}" CommandParameter="{Binding .}" />
+                                        <Button Text="Видалити" FontSize="12" HeightRequest="32" Padding="10,0" CornerRadius="8" BackgroundColor="Transparent" TextColor="{StaticResource Danger}" Command="{Binding Source={x:Reference Page}, Path=BindingContext.DeleteExpenseCommand}" CommandParameter="{Binding .}" />
+                                    </HorizontalStackLayout>
+                                </VerticalStackLayout>
                             </Border>
                         </DataTemplate>
                     </BindableLayout.ItemTemplate>
+                </VerticalStackLayout>
                 </VerticalStackLayout>
             </ScrollView>
         </Grid>

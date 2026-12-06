@@ -53,9 +53,11 @@ public class StatChart : GraphicsView
         object? newValue)
     {
         var chart = (StatChart)bindable;
-        chart._drawable.Slices = newValue as IEnumerable<ChartSlice>
-            ?? [];
+        var slices = (newValue as IEnumerable<ChartSlice> ?? []).ToList();
+        chart._drawable.Slices = slices;
         chart._drawable.Kind = chart.Kind;
+        if (chart.Kind == "Bars")
+            chart.HeightRequest = Math.Max(72, slices.Count * 36 + 8);
         chart.Invalidate();
     }
 
@@ -76,7 +78,7 @@ public class StatChart : GraphicsView
 
             canvas.Antialias = true;
             canvas.FontSize = 11;
-            canvas.FontColor = Color.FromArgb("#6B7687");
+            canvas.FontColor = Color.FromArgb("#66745E");
 
             switch (Kind)
             {
@@ -85,6 +87,9 @@ public class StatChart : GraphicsView
                     break;
                 case "Line":
                     DrawLine(canvas, dirtyRect, slices);
+                    break;
+                case "Bars":
+                    DrawBars(canvas, dirtyRect, slices);
                     break;
                 default:
                     DrawColumns(canvas, dirtyRect, slices);
@@ -109,7 +114,7 @@ public class StatChart : GraphicsView
             var used = barWidth * slices.Count + gap * (slices.Count - 1);
             var x = plot.Left + (plot.Width - used) / 2f;
 
-            canvas.StrokeColor = Color.FromArgb("#E5E6E3");
+            canvas.StrokeColor = Color.FromArgb("#D5DFC8");
             canvas.StrokeSize = 1;
             canvas.DrawLine(plot.Left, plot.Bottom, plot.Right, plot.Bottom);
 
@@ -121,7 +126,7 @@ public class StatChart : GraphicsView
                 canvas.FillColor = Color.FromArgb(slice.ColorHex);
                 canvas.FillRoundedRectangle(bar, 8);
 
-                canvas.FontColor = Color.FromArgb("#10213B");
+                canvas.FontColor = Color.FromArgb("#202820");
                 canvas.FontSize = 11;
                 canvas.DrawString(
                     slice.AmountText,
@@ -132,7 +137,7 @@ public class StatChart : GraphicsView
                     HorizontalAlignment.Center,
                     VerticalAlignment.Center);
 
-                canvas.FontColor = Color.FromArgb("#6B7687");
+                canvas.FontColor = Color.FromArgb("#66745E");
                 canvas.DrawString(
                     Fit(slice.Label, 14),
                     x - 6,
@@ -209,17 +214,17 @@ public class StatChart : GraphicsView
             {
                 canvas.FillColor = Color.FromArgb(slice.ColorHex);
                 canvas.FillRoundedRectangle(legendX, legendY + 3, 10, 10, 3);
-                canvas.FontColor = Color.FromArgb("#10213B");
+                canvas.FontColor = Color.FromArgb("#202820");
                 canvas.FontSize = 12;
                 canvas.DrawString(
-                    Fit(slice.Label, 18),
+                    slice.Label,
                     legendX + 16,
                     legendY,
                     legendWidth * 0.62f,
                     16,
                     HorizontalAlignment.Left,
                     VerticalAlignment.Center);
-                canvas.FontColor = Color.FromArgb("#6B7687");
+                canvas.FontColor = Color.FromArgb("#66745E");
                 canvas.DrawString(
                     slice.AmountText,
                     legendX + legendWidth * 0.62f,
@@ -279,24 +284,98 @@ public class StatChart : GraphicsView
                 center.Y + radius * MathF.Sin(radians));
         }
 
-        private static void DrawLine(
+        private static void DrawBars(
             ICanvas canvas,
             RectF bounds,
             IReadOnlyList<ChartSlice> slices)
         {
             var max = (float)Math.Max(1m, slices.Max(slice => slice.Value));
-            var plot = new RectF(8, 16, bounds.Width - 16, bounds.Height - 48);
+            var labelWidth = Math.Min(220f, Math.Max(96f, bounds.Width * 0.38f));
+            var amountWidth = 96f;
+            var plotLeft = labelWidth + 8f;
+            var plotWidth = Math.Max(24f, bounds.Width - plotLeft - amountWidth - 4f);
+            var row = Math.Min(34f, (bounds.Height - 4f) / Math.Max(1, slices.Count));
+
+            for (var i = 0; i < slices.Count; i++)
+            {
+                var slice = slices[i];
+                var y = 2f + row * i;
+                canvas.FontColor = Color.FromArgb("#303B32");
+                canvas.FontSize = 12;
+                canvas.DrawString(
+                    slice.Label,
+                    0,
+                    y,
+                    labelWidth,
+                    row - 4,
+                    HorizontalAlignment.Left,
+                    VerticalAlignment.Center);
+
+                var track = new RectF(plotLeft, y + 8, plotWidth, Math.Max(8f, row - 18));
+                canvas.FillColor = Color.FromArgb("#EDF4E9");
+                canvas.FillRoundedRectangle(track, 4);
+                var width = slice.Value <= 0
+                    ? 0
+                    : plotWidth * (float)(slice.Value / (decimal)max);
+                if (width > 0)
+                {
+                    canvas.FillColor = Color.FromArgb(slice.ColorHex);
+                    canvas.FillRoundedRectangle(
+                        new RectF(track.Left, track.Top, Math.Max(4f, width), track.Height),
+                        4);
+                }
+
+                canvas.FontColor = Color.FromArgb("#303B32");
+                canvas.FontSize = 12;
+                canvas.DrawString(
+                    slice.AmountText,
+                    plotLeft + plotWidth + 6,
+                    y,
+                    amountWidth - 6,
+                    row - 4,
+                    HorizontalAlignment.Left,
+                    VerticalAlignment.Center);
+            }
+        }
+
+        private static void DrawLine(
+            ICanvas canvas,
+            RectF bounds,
+            IReadOnlyList<ChartSlice> slices)
+        {
+            var max = Math.Max(1m, slices.Max(slice => slice.Value));
+            var axisWidth = 52f;
+            var plot = new RectF(axisWidth, 8, bounds.Width - axisWidth - 8, bounds.Height - 36);
             var step = slices.Count == 1
                 ? 0
                 : plot.Width / (slices.Count - 1);
             var points = new PointF[slices.Count];
+
+            canvas.FontColor = Color.FromArgb("#303B32");
+            canvas.FontSize = 11;
+            canvas.StrokeColor = Color.FromArgb("#D5DFC8");
+            canvas.StrokeSize = 1;
+            for (var tick = 0; tick <= 2; tick++)
+            {
+                var ratio = tick / 2f;
+                var y = plot.Bottom - plot.Height * ratio;
+                canvas.DrawLine(plot.Left, y, plot.Right, y);
+                canvas.DrawString(
+                    AxisAmount(max * (decimal)ratio),
+                    0,
+                    y - 8,
+                    axisWidth - 6,
+                    16,
+                    HorizontalAlignment.Right,
+                    VerticalAlignment.Center);
+            }
 
             for (var i = 0; i < slices.Count; i++)
             {
                 var x = slices.Count == 1
                     ? plot.Center.X
                     : plot.Left + step * i;
-                var y = plot.Bottom - plot.Height * (float)(slices[i].Value / (decimal)max);
+                var y = plot.Bottom - plot.Height * (float)(slices[i].Value / max);
                 points[i] = new PointF(x, y);
             }
 
@@ -306,7 +385,7 @@ public class StatChart : GraphicsView
                 area.LineTo(point);
             area.LineTo(points[^1].X, plot.Bottom);
             area.Close();
-            canvas.FillColor = Color.FromArgb("#223157D5");
+            canvas.FillColor = Color.FromArgb("#334A914D");
             canvas.FillPath(area);
 
             var line = new PathF();
@@ -314,41 +393,66 @@ public class StatChart : GraphicsView
             for (var i = 1; i < points.Length; i++)
                 line.LineTo(points[i]);
 
-            canvas.StrokeColor = Color.FromArgb("#3157D5");
+            canvas.StrokeColor = Color.FromArgb("#32733B");
             canvas.StrokeSize = 2.5f;
             canvas.StrokeLineCap = LineCap.Round;
             canvas.DrawPath(line);
 
             canvas.FillColor = Colors.White;
-            canvas.StrokeColor = Color.FromArgb("#3157D5");
+            canvas.StrokeColor = Color.FromArgb("#32733B");
             canvas.StrokeSize = 2;
             foreach (var point in points)
             {
-                canvas.FillCircle(point, 4);
-                canvas.DrawCircle(point, 4);
+                canvas.FillCircle(point, 3.5f);
+                canvas.DrawCircle(point, 3.5f);
             }
 
-            canvas.StrokeColor = Color.FromArgb("#E5E6E3");
-            canvas.StrokeSize = 1;
-            canvas.DrawLine(plot.Left, plot.Bottom, plot.Right, plot.Bottom);
-
-            canvas.FontColor = Color.FromArgb("#6B7687");
+            var capacity = Math.Max(2, (int)(plot.Width / 56f));
+            var labelStep = Math.Max(1, (int)Math.Ceiling(slices.Count / (double)capacity));
+            var lastIndex = slices.Count - 1;
+            canvas.FontColor = Color.FromArgb("#303B32");
             canvas.FontSize = 11;
-            var labelStep = slices.Count <= 6 ? 1 : 2;
+            const float labelWidth = 56f;
             for (var i = 0; i < slices.Count; i++)
             {
-                if (i % labelStep != 0 && i != slices.Count - 1)
+                var isLast = i == lastIndex;
+                if (!isLast && i % labelStep != 0)
                     continue;
+
+                if (!isLast && lastIndex - i < labelStep)
+                    continue;
+
+                var labelX = points[i].X - labelWidth / 2f;
+                var align = HorizontalAlignment.Center;
+                if (labelX < 2f)
+                {
+                    labelX = 2f;
+                    align = HorizontalAlignment.Left;
+                }
+                else if (labelX + labelWidth > bounds.Width - 2f)
+                {
+                    labelX = bounds.Width - labelWidth - 2f;
+                    align = HorizontalAlignment.Right;
+                }
 
                 canvas.DrawString(
                     slices[i].Label,
-                    points[i].X - 28,
-                    plot.Bottom + 6,
-                    56,
-                    18,
-                    HorizontalAlignment.Center,
+                    labelX,
+                    plot.Bottom + 4,
+                    labelWidth,
+                    16,
+                    align,
                     VerticalAlignment.Top);
             }
+        }
+
+        private static string AxisAmount(decimal value)
+        {
+            var culture = System.Globalization.CultureInfo.GetCultureInfo("uk-UA");
+            if (value >= 1000m)
+                return (value / 1000m).ToString("0.#", culture) + " тис";
+
+            return value.ToString("0", culture);
         }
 
         private static string Fit(string text, int max)

@@ -241,6 +241,7 @@ public class BalancesViewModel : BaseViewModel
 
             _loaded = true;
             OnPropertyChanged(nameof(HasNoSettlements));
+            await LoadComparisonAsync();
         }
         catch (Exception ex)
         {
@@ -349,9 +350,93 @@ public class BalancesViewModel : BaseViewModel
         IsPayMenuOpen = true;
     }
 
+    public string ComparisonText { get; private set; } = string.Empty;
+
+    public string GreedyCountText { get; private set; } = "—";
+
+    public string ExactCountText { get; private set; } = "—";
+
+    public string GreedyTimeText { get; private set; } = "—";
+
+    public string ExactTimeText { get; private set; } = "—";
+
+    public string SavedTransfersText { get; private set; } = "—";
+
+    public string ReductionText { get; private set; } = "—";
+
+    public string ComparisonNote { get; private set; } = string.Empty;
+
+    public bool HasComparisonNote { get; private set; }
+
+    public double GreedyBarWidth { get; private set; }
+
+    public double ExactBarWidth { get; private set; }
+
+    private async Task LoadComparisonAsync()
+    {
+        var comparison = await _tripApiService.GetSettlementComparisonAsync(TripId);
+        if (comparison is null)
+            return;
+
+        var completed = comparison.ExactSearchCompleted &&
+                        comparison.ExactTransactionCount is not null;
+        GreedyCountText = $"{comparison.GreedyTransactionCount} переказів";
+        ExactCountText = completed
+            ? $"{comparison.ExactTransactionCount!.Value} переказів"
+            : "не завершено";
+        GreedyTimeText = FormatDuration(comparison.GreedyElapsedMilliseconds);
+        ExactTimeText = FormatDuration(comparison.ExactElapsedMilliseconds);
+        SavedTransfersText = completed
+            ? comparison.SavedTransactions.ToString()
+            : "—";
+        ReductionText = completed && comparison.GreedyTransactionCount > 0
+            ? $"{comparison.SavedTransactions * 100 / comparison.GreedyTransactionCount}%"
+            : "—";
+        ComparisonNote = completed ? string.Empty : comparison.Note;
+        HasComparisonNote = !string.IsNullOrWhiteSpace(ComparisonNote);
+        var exactCount = completed ? comparison.ExactTransactionCount!.Value : 0;
+        var scale = Math.Max(comparison.GreedyTransactionCount, exactCount);
+        GreedyBarWidth = scale == 0 ? 0 : 160d * comparison.GreedyTransactionCount / scale;
+        ExactBarWidth = completed && scale > 0 ? 160d * exactCount / scale : 0;
+        ComparisonText = completed
+            ? $"Жадібний {GreedyCountText}, точний {ExactCountText}."
+            : ComparisonNote;
+
+        OnPropertyChanged(nameof(ComparisonText));
+        OnPropertyChanged(nameof(GreedyCountText));
+        OnPropertyChanged(nameof(ExactCountText));
+        OnPropertyChanged(nameof(GreedyTimeText));
+        OnPropertyChanged(nameof(ExactTimeText));
+        OnPropertyChanged(nameof(SavedTransfersText));
+        OnPropertyChanged(nameof(ReductionText));
+        OnPropertyChanged(nameof(ComparisonNote));
+        OnPropertyChanged(nameof(HasComparisonNote));
+        OnPropertyChanged(nameof(GreedyBarWidth));
+        OnPropertyChanged(nameof(ExactBarWidth));
+    }
+
+    private static string FormatDuration(long milliseconds) =>
+        milliseconds <= 0 ? "менше 1 мс" : $"{milliseconds} мс";
+
     private async Task OpenPrivat24Async()
     {
-        await Launcher.Default.OpenAsync("https://next.privat24.ua/");
+        var link = _paySettlement?.ToPaymentLink?.Trim();
+        if (!string.IsNullOrWhiteSpace(link) &&
+            Uri.TryCreate(link, UriKind.Absolute, out var uri) &&
+            uri.Scheme.Equals("https", StringComparison.OrdinalIgnoreCase))
+        {
+            await Launcher.Default.OpenAsync(uri);
+            return;
+        }
+
+        var openGeneral = await Shell.Current.DisplayAlertAsync(
+            "Немає особистого посилання",
+            "У отримувача немає коректного https-посилання. Можна скопіювати суму або відкрити загальну сторінку Приват24. Борг не буде позначено сплаченим.",
+            "Відкрити Приват24",
+            "Залишитися");
+
+        if (openGeneral)
+            await Launcher.Default.OpenAsync("https://next.privat24.ua/");
     }
 
     private async Task CopyAmountAsync()

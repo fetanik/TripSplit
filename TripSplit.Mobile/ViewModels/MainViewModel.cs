@@ -69,6 +69,8 @@ public class MainViewModel : BaseViewModel
 
     private string _tripFilter = "current";
 
+    private string _searchText = string.Empty;
+
     public string TripFilter
     {
         get => _tripFilter;
@@ -80,6 +82,7 @@ public class MainViewModel : BaseViewModel
             OnPropertyChanged(nameof(IsCurrentFilter));
             OnPropertyChanged(nameof(IsUpcomingFilter));
             OnPropertyChanged(nameof(IsPastFilter));
+            OnPropertyChanged(nameof(IsAllFilter));
             RebuildVisible();
         }
     }
@@ -90,7 +93,59 @@ public class MainViewModel : BaseViewModel
 
     public bool IsPastFilter => TripFilter == "past";
 
+    public bool IsAllFilter => TripFilter == "all";
+
+    public bool HasFeatured => FeaturedTrips.Count > 0;
+
+    public bool HasNoFeatured => !HasFeatured && !IsBusy;
+
+    public bool HasSchedule => ScheduleTrips.Count > 0;
+
+    public bool HasNoSchedule => !HasSchedule && !IsBusy;
+
     public ObservableCollection<Trip> VisibleTrips { get; } = new();
+
+    public ObservableCollection<Trip> FeaturedTrips { get; } = new();
+
+    public ObservableCollection<Trip> ScheduleTrips { get; } = new();
+
+    public string SearchText
+    {
+        get => _searchText;
+        set
+        {
+            if (SetProperty(ref _searchText, value))
+                RebuildVisible();
+        }
+    }
+
+    public string Greeting =>
+        string.IsNullOrWhiteSpace(DisplayName)
+            ? "Вітаємо!"
+            : $"Вітаємо, {DisplayName}!";
+
+    public string DisplayName { get; private set; } = string.Empty;
+
+    public string Email { get; private set; } = string.Empty;
+
+    public string Initial { get; private set; } = "?";
+
+    public Trip? HighlightTrip { get; private set; }
+
+    public bool HasHighlight => HighlightTrip is not null;
+
+    public string HighlightTitle =>
+        HighlightTrip?.Name ?? "Немає найближчої подорожі";
+
+    public string HighlightMeta =>
+        HighlightTrip is null
+            ? "Створіть подорож, щоб побачити дати й бюджет."
+            : $"{HighlightTrip.Destination} · {HighlightTrip.DateRangeText}";
+
+    public string HighlightMoney =>
+        HighlightTrip?.Budget is decimal amount
+            ? $"Бюджет: {UiFormat.Money(amount)}"
+            : "Бюджет не вказано";
 
     public bool HasVisibleTrips => VisibleTrips.Count > 0;
 
@@ -118,6 +173,8 @@ public class MainViewModel : BaseViewModel
     public ICommand ShowUpcomingCommand { get; }
 
     public ICommand ShowPastCommand { get; }
+
+    public ICommand ShowAllCommand { get; }
 
     public Trip? SelectedTrip
     {
@@ -184,6 +241,7 @@ public class MainViewModel : BaseViewModel
         ShowCurrentCommand = new Command(() => TripFilter = "current");
         ShowUpcomingCommand = new Command(() => TripFilter = "upcoming");
         ShowPastCommand = new Command(() => TripFilter = "past");
+        ShowAllCommand = new Command(() => TripFilter = "all");
     }
 
     private async Task LoadTripsAsync()
@@ -196,6 +254,14 @@ public class MainViewModel : BaseViewModel
             IsBusy = true;
             OnPropertyChanged(nameof(HasNoTrips));
             OnPropertyChanged(nameof(ShowEmptyList));
+            DisplayName = await _authService.GetDisplayNameAsync() ?? string.Empty;
+            Email = await _authService.GetEmailAsync() ?? string.Empty;
+            Initial = UiFormat.Initial(
+                string.IsNullOrWhiteSpace(DisplayName) ? Email : DisplayName);
+            OnPropertyChanged(nameof(DisplayName));
+            OnPropertyChanged(nameof(Email));
+            OnPropertyChanged(nameof(Initial));
+            OnPropertyChanged(nameof(Greeting));
 
             var trips =
                 await _tripApiService
@@ -222,6 +288,8 @@ public class MainViewModel : BaseViewModel
             IsBusy = false;
             HasTrips = Trips.Count > 0;
             OnPropertyChanged(nameof(HasNoTrips));
+            OnPropertyChanged(nameof(HasNoFeatured));
+            OnPropertyChanged(nameof(HasNoSchedule));
             OnPropertyChanged(nameof(ShowEmptyList));
             OnPropertyChanged(nameof(EmptyListText));
         }
@@ -268,19 +336,52 @@ public class MainViewModel : BaseViewModel
         RebuildVisible();
     }
 
+    private bool Matches(Trip trip)
+    {
+        if (string.IsNullOrWhiteSpace(SearchText))
+            return true;
+
+        return trip.Name.Contains(SearchText.Trim(), StringComparison.OrdinalIgnoreCase) ||
+               trip.Destination.Contains(SearchText.Trim(), StringComparison.OrdinalIgnoreCase);
+    }
+
     private void RebuildVisible()
     {
         var source = TripFilter switch
         {
             "upcoming" => UpcomingTrips,
             "past" => PastTrips,
+            "all" => Trips,
             _ => CurrentTrips
         };
 
         VisibleTrips.Clear();
 
-        foreach (var trip in source)
+        foreach (var trip in source.Where(Matches))
             VisibleTrips.Add(trip);
+
+        FeaturedTrips.Clear();
+        foreach (var trip in CurrentTrips.Where(Matches)
+                     .Concat(UpcomingTrips.Where(Matches))
+                     .Take(3))
+            FeaturedTrips.Add(trip);
+
+        ScheduleTrips.Clear();
+        foreach (var trip in CurrentTrips.Concat(UpcomingTrips).Where(Matches).Take(4))
+            ScheduleTrips.Add(trip);
+
+        HighlightTrip = CurrentTrips.FirstOrDefault(Matches)
+            ?? UpcomingTrips.FirstOrDefault(Matches);
+        OnPropertyChanged(nameof(HighlightTrip));
+        OnPropertyChanged(nameof(HasHighlight));
+        OnPropertyChanged(nameof(HighlightTitle));
+        OnPropertyChanged(nameof(HighlightMeta));
+        OnPropertyChanged(nameof(HighlightMoney));
+        OnPropertyChanged(nameof(FeaturedTrips));
+        OnPropertyChanged(nameof(HasFeatured));
+        OnPropertyChanged(nameof(HasNoFeatured));
+        OnPropertyChanged(nameof(HasSchedule));
+        OnPropertyChanged(nameof(HasNoSchedule));
 
         OnPropertyChanged(nameof(HasVisibleTrips));
         OnPropertyChanged(nameof(ShowEmptyList));

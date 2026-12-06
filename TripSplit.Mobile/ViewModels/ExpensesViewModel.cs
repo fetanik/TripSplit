@@ -18,6 +18,16 @@ public class ExpensesViewModel : BaseViewModel
         UiFormat.Money(
             Expenses.Sum(expense => expense.Amount));
 
+    public string ExpenseCountText =>
+        Expenses.Count.ToString();
+
+    public string AverageExpenseText =>
+        UiFormat.Money(Expenses.Count == 0
+            ? 0
+            : Expenses.Sum(expense => expense.Amount) / Expenses.Count);
+
+    public ObservableCollection<string> CategoryLines { get; } = new();
+
     public bool HasExpenses =>
         Expenses.Count > 0;
 
@@ -82,7 +92,20 @@ public class ExpensesViewModel : BaseViewModel
         finally
         {
             IsBusy = false;
+            CategoryLines.Clear();
+            foreach (var group in Expenses
+                         .GroupBy(expense => string.IsNullOrWhiteSpace(expense.Category)
+                             ? "Інше"
+                             : expense.Category)
+                         .OrderByDescending(group => group.Sum(expense => expense.Amount)))
+            {
+                CategoryLines.Add(
+                    $"{group.Key}: {UiFormat.Money(group.Sum(expense => expense.Amount))}");
+            }
+
             OnPropertyChanged(nameof(TotalExpensesText));
+            OnPropertyChanged(nameof(ExpenseCountText));
+            OnPropertyChanged(nameof(AverageExpenseText));
             OnPropertyChanged(nameof(HasExpenses));
             OnPropertyChanged(nameof(HasNoExpenses));
         }

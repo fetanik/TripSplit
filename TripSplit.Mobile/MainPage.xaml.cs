@@ -1,4 +1,4 @@
-﻿using TripSplit.Models;
+﻿using System.Globalization;
 using Microsoft.Maui.Controls.Shapes;
 using TripSplit.ViewModels;
 using TripSplit.Views;
@@ -9,6 +9,7 @@ public partial class MainPage : ContentPage
 {
     private readonly MainViewModel _viewModel;
     private bool _rendering;
+    private DateOnly _calendarMonth = new(DateTime.Today.Year, DateTime.Today.Month, 1);
 
     public MainPage(MainViewModel viewModel)
     {
@@ -33,79 +34,16 @@ public partial class MainPage : ContentPage
         _rendering = true;
         try
         {
-            var wide = Width >= ResponsiveLayout.Wide;
-            Heading.FontSize = wide ? 36 : 29;
-            ContentHost.Padding = wide
-                ? new Thickness(36, 8, 36, 40)
-                : new Thickness(18, 8, 18, 28);
-            ArrangeStats(wide);
-            ArrangeFilters(wide);
-
-            var columns = !wide
-                ? 1
-                : Width >= ResponsiveLayout.Expanded ? 3 : 2;
-            var inner = Math.Max(280, ContentHost.Width > 0 ? ContentHost.Width : Width - 80);
-            var cardWidth = Math.Max(240, (inner - 16 * columns) / columns);
-
-            TripFlex.Children.Clear();
-
-            if (_viewModel.VisibleTrips.Count == 0)
-                return;
-
-            var template = (DataTemplate)Resources["TripCard"];
-
-            foreach (var trip in _viewModel.VisibleTrips)
-            {
-                if (template.CreateContent() is not View card)
-                    continue;
-
-                card.BindingContext = trip;
-                card.WidthRequest = cardWidth;
-                TripFlex.Children.Add(card);
-            }
-
-            var create = new Border
-            {
-                WidthRequest = cardWidth,
-                HeightRequest = wide ? 280 : 150,
-                Margin = new Thickness(0, 0, 16, 16),
-                BackgroundColor = Color.FromArgb("#88FFFFFF"),
-                Stroke = Color.FromArgb("#CFD3D8"),
-                StrokeThickness = 1.5,
-                StrokeDashArray = new DoubleCollection { 5, 4 },
-                StrokeShape = new RoundRectangle
-                {
-                    CornerRadius = 20
-                },
-                Content = new VerticalStackLayout
-                {
-                    HorizontalOptions = LayoutOptions.Center,
-                    VerticalOptions = LayoutOptions.Center,
-                    Spacing = 6,
-                    Children =
-                    {
-                        new Label
-                        {
-                            Text = "Нова пригода",
-                            FontFamily = "OpenSansSemibold",
-                            FontSize = 14,
-                            TextColor = Color.FromArgb("#10213B"),
-                            HorizontalTextAlignment = TextAlignment.Center
-                        },
-                        new Label
-                        {
-                            Text = "Додайте місце і дати",
-                            FontSize = 12,
-                            TextColor = Color.FromArgb("#687587"),
-                            HorizontalTextAlignment = TextAlignment.Center
-                        }
-                    }
-                }
-            };
-            var tap = new TapGestureRecognizer();
-            tap.Tapped += (_, _) => _viewModel.AddTripCommand.Execute(null);
-            create.GestureRecognizers.Add(tap);
-            TripFlex.Children.Add(create);
+            var expanded = Width >= ResponsiveLayout.Expanded;
+            Heading.FontSize = expanded ? 26 : 22;
+            ContentHost.Padding = new Thickness(0);
+            ArrangeDashboard(expanded);
+            ArrangeStats(expanded);
+            ArrangeFilters(expanded);
+            RenderFeatured();
+            RenderList();
+            RenderSchedule();
+            RenderCalendar();
         }
         finally
         {
@@ -113,26 +51,235 @@ public partial class MainPage : ContentPage
         }
     }
 
+    private void ArrangeDashboard(bool expanded)
+    {
+        if (expanded)
+        {
+            Dashboard.ColumnDefinitions =
+            [
+                new ColumnDefinition(GridLength.Star),
+                new ColumnDefinition(new GridLength(290))
+            ];
+            Dashboard.RowDefinitions = [new RowDefinition(GridLength.Auto)];
+            Grid.SetColumn(Rail, 1);
+            Grid.SetRow(Rail, 0);
+            return;
+        }
+
+        Dashboard.ColumnDefinitions = [new ColumnDefinition(GridLength.Star)];
+        Dashboard.RowDefinitions =
+        [
+            new RowDefinition(GridLength.Auto),
+            new RowDefinition(GridLength.Auto)
+        ];
+        Grid.SetColumn(Rail, 0);
+        Grid.SetRow(Rail, 1);
+    }
+
+    private void RenderFeatured()
+    {
+        FeaturedHost.Children.Clear();
+        FeaturedHost.ColumnDefinitions.Clear();
+        if (_viewModel.FeaturedTrips.Count == 0)
+            return;
+
+        var template = (DataTemplate)Resources["FeaturedCard"];
+        var column = 0;
+        foreach (var trip in _viewModel.FeaturedTrips)
+        {
+            if (template.CreateContent() is not View card)
+                continue;
+
+            FeaturedHost.ColumnDefinitions.Add(new ColumnDefinition(GridLength.Star));
+            card.BindingContext = trip;
+            card.HorizontalOptions = LayoutOptions.Fill;
+            FeaturedHost.Add(card, column, 0);
+            column++;
+        }
+    }
+
+    private void RenderList()
+    {
+        TripFlex.Children.Clear();
+        if (_viewModel.VisibleTrips.Count == 0)
+            return;
+
+        var template = (DataTemplate)Resources["TripCard"];
+        foreach (var trip in _viewModel.VisibleTrips)
+        {
+            if (template.CreateContent() is not View card)
+                continue;
+
+            card.BindingContext = trip;
+            card.HorizontalOptions = LayoutOptions.Fill;
+            TripFlex.Children.Add(card);
+        }
+    }
+
+    private void RenderSchedule()
+    {
+        ScheduleHost.Children.Clear();
+        foreach (var trip in _viewModel.ScheduleTrips)
+        {
+            var row = new Grid
+            {
+                ColumnDefinitions =
+                {
+                    new ColumnDefinition(new GridLength(56)),
+                    new ColumnDefinition(GridLength.Star)
+                },
+                ColumnSpacing = 10,
+                BindingContext = trip
+            };
+            row.Add(new Border
+            {
+                WidthRequest = 56,
+                HeightRequest = 56,
+                Padding = 0,
+                StrokeThickness = 0,
+                StrokeShape = new RoundRectangle { CornerRadius = 12 },
+                Content = new Image
+                {
+                    Source = trip.CoverImage,
+                    Aspect = Aspect.AspectFill,
+                    HeightRequest = 56,
+                    WidthRequest = 56
+                }
+            });
+            row.Add(new VerticalStackLayout
+            {
+                Spacing = 2,
+                VerticalOptions = LayoutOptions.Center,
+                Children =
+                {
+                    new Label
+                    {
+                        Text = trip.Name,
+                        FontFamily = "OpenSansSemibold",
+                        FontSize = 14,
+                        LineBreakMode = LineBreakMode.TailTruncation
+                    },
+                    new Label
+                    {
+                        Text = trip.DateRangeText,
+                        FontSize = 12,
+                        TextColor = Color.FromArgb("#757D75")
+                    }
+                }
+            }, 1, 0);
+            var tap = new TapGestureRecognizer
+            {
+                Command = _viewModel.OpenTripCommand,
+                CommandParameter = trip
+            };
+            row.GestureRecognizers.Add(tap);
+            ScheduleHost.Children.Add(row);
+        }
+    }
+
+    private void OnPreviousMonth(object? sender, EventArgs e)
+    {
+        _calendarMonth = _calendarMonth.AddMonths(-1);
+        RenderCalendar();
+    }
+
+    private void OnNextMonth(object? sender, EventArgs e)
+    {
+        _calendarMonth = _calendarMonth.AddMonths(1);
+        RenderCalendar();
+    }
+
+    private void RenderCalendar()
+    {
+        CalendarHost.Children.Clear();
+        CalendarHost.RowDefinitions.Clear();
+        CalendarHost.ColumnDefinitions.Clear();
+        for (var column = 0; column < 7; column++)
+            CalendarHost.ColumnDefinitions.Add(new ColumnDefinition(GridLength.Star));
+
+        var culture = CultureInfo.GetCultureInfo("uk-UA");
+        MonthLabel.Text = _calendarMonth.ToString("MMMM yyyy", culture);
+        string[] names = ["Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Нд"];
+        CalendarHost.RowDefinitions.Add(new RowDefinition(new GridLength(22)));
+        for (var column = 0; column < 7; column++)
+        {
+            CalendarHost.Add(new Label
+            {
+                Text = names[column],
+                FontSize = 11,
+                TextColor = Color.FromArgb("#757D75"),
+                HorizontalTextAlignment = TextAlignment.Center
+            }, column, 0);
+        }
+
+        var firstWeekday = ((int)_calendarMonth.DayOfWeek + 6) % 7;
+        var days = DateTime.DaysInMonth(_calendarMonth.Year, _calendarMonth.Month);
+        for (var day = 1; day <= days; day++)
+        {
+            var index = firstWeekday + day - 1;
+            var row = index / 7 + 1;
+            var column = index % 7;
+            while (CalendarHost.RowDefinitions.Count <= row)
+                CalendarHost.RowDefinitions.Add(new RowDefinition(new GridLength(34)));
+
+            var date = new DateOnly(_calendarMonth.Year, _calendarMonth.Month, day);
+            var todayDate = DateOnly.FromDateTime(DateTime.Today);
+            var today = date == todayDate;
+            bool Inside(Models.Trip trip) => date >= trip.StartDate && date <= trip.EndDate;
+            var current = _viewModel.Trips.Any(trip =>
+                Inside(trip) && trip.StartDate <= todayDate && trip.EndDate >= todayDate);
+            var future = !current && _viewModel.Trips.Any(trip =>
+                Inside(trip) && trip.StartDate > todayDate);
+            var past = !current && !future && _viewModel.Trips.Any(Inside);
+            CalendarHost.Add(new Border
+            {
+                WidthRequest = 28,
+                HeightRequest = 28,
+                StrokeThickness = today ? 2 : 0,
+                Stroke = Color.FromArgb("#32733B"),
+                BackgroundColor = current
+                    ? Color.FromArgb("#4A914D")
+                    : future
+                        ? Color.FromArgb("#849A53")
+                        : past
+                            ? Color.FromArgb("#D5E0D2")
+                            : Colors.Transparent,
+                StrokeShape = new Ellipse(),
+                HorizontalOptions = LayoutOptions.Center,
+                Content = new Label
+                {
+                    Text = day.ToString(),
+                    FontSize = 12,
+                    FontFamily = today ? "OpenSansSemibold" : "OpenSansRegular",
+                    TextColor = current || future ? Colors.White : Color.FromArgb("#303B32"),
+                    HorizontalOptions = LayoutOptions.Center,
+                    VerticalOptions = LayoutOptions.Center
+                }
+            }, column, row);
+        }
+    }
+
     private void ArrangeFilters(bool wide)
     {
-        var padding = wide
-            ? new Thickness(14, 0)
-            : new Thickness(10, 0);
-
+        var padding = new Thickness(18, 0);
         FilterCurrent.Padding = padding;
         FilterUpcoming.Padding = padding;
         FilterPast.Padding = padding;
+        FilterAll.Padding = padding;
         FilterBar.HorizontalOptions = LayoutOptions.Start;
-        FilterGrid.ColumnDefinitions =
+        FilterBar.ColumnDefinitions =
         [
+            new ColumnDefinition(GridLength.Auto),
             new ColumnDefinition(GridLength.Auto),
             new ColumnDefinition(GridLength.Auto),
             new ColumnDefinition(GridLength.Auto)
         ];
-        FilterGrid.RowDefinitions = [new RowDefinition(GridLength.Auto)];
+        FilterBar.ColumnSpacing = wide ? 8 : 8;
+        FilterBar.RowDefinitions = [new RowDefinition(GridLength.Auto)];
         Place(FilterCurrent, 0, 0);
         Place(FilterUpcoming, 1, 0);
         Place(FilterPast, 2, 0);
+        Place(FilterAll, 3, 0);
     }
 
     private void ArrangeStats(bool wide)
@@ -146,31 +293,61 @@ public partial class MainPage : ContentPage
             StatsGrid.ColumnDefinitions =
             [
                 new ColumnDefinition(GridLength.Star),
+                new ColumnDefinition(GridLength.Auto),
                 new ColumnDefinition(GridLength.Star),
-                new ColumnDefinition(GridLength.Star),
+                new ColumnDefinition(GridLength.Auto),
                 new ColumnDefinition(GridLength.Star)
             ];
+            StatsGrid.ColumnSpacing = 16;
+            StatsGrid.RowSpacing = 0;
             Place(StatCurrent, column: 0, row: 0);
-            Place(StatUpcoming, column: 1, row: 0);
-            Place(StatPast, column: 2, row: 0);
-            Place(StatNext, column: 3, row: 0);
+            Place(StatDivider1, column: 1, row: 0);
+            Place(StatUpcoming, column: 2, row: 0);
+            Place(StatDivider2, column: 3, row: 0);
+            Place(StatPast, column: 4, row: 0);
+            SetDivider(StatDivider1, vertical: true);
+            SetDivider(StatDivider2, vertical: true);
             return;
         }
 
         StatsGrid.RowDefinitions =
         [
             new RowDefinition(GridLength.Auto),
+            new RowDefinition(GridLength.Auto),
+            new RowDefinition(GridLength.Auto),
+            new RowDefinition(GridLength.Auto),
             new RowDefinition(GridLength.Auto)
         ];
         StatsGrid.ColumnDefinitions =
         [
-            new ColumnDefinition(GridLength.Star),
             new ColumnDefinition(GridLength.Star)
         ];
+        StatsGrid.ColumnSpacing = 0;
+        StatsGrid.RowSpacing = 8;
         Place(StatCurrent, column: 0, row: 0);
-        Place(StatUpcoming, column: 1, row: 0);
-        Place(StatPast, column: 0, row: 1);
-        Place(StatNext, column: 1, row: 1);
+        Place(StatDivider1, column: 0, row: 1);
+        Place(StatUpcoming, column: 0, row: 2);
+        Place(StatDivider2, column: 0, row: 3);
+        Place(StatPast, column: 0, row: 4);
+        SetDivider(StatDivider1, vertical: false);
+        SetDivider(StatDivider2, vertical: false);
+    }
+
+    private static void SetDivider(BoxView divider, bool vertical)
+    {
+        if (vertical)
+        {
+            divider.WidthRequest = 1;
+            divider.HeightRequest = 32;
+            divider.HorizontalOptions = LayoutOptions.Center;
+            divider.VerticalOptions = LayoutOptions.Center;
+            return;
+        }
+
+        divider.WidthRequest = -1;
+        divider.HeightRequest = 1;
+        divider.HorizontalOptions = LayoutOptions.Fill;
+        divider.VerticalOptions = LayoutOptions.Center;
     }
 
     private static void Place(BindableObject view, int column, int row)

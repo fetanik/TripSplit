@@ -15,4 +15,6 @@ public class Trip
     public string? OwnerUserId { get; set; }
 
     public string? CoverImagePath { get; set; }
+
+    public decimal? Budget { get; set; }
 }

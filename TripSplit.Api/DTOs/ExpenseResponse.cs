@@ -18,6 +18,10 @@ public class ExpenseResponse
 
     public string Note { get; set; } = string.Empty;
 
+    public string Category { get; set; } = "Інше";
+
+    public string SplitMode { get; set; } = "equal";
+
     public List<ExpenseShareResponse> Shares { get; set; } = new();
 }
 
@@ -28,4 +32,6 @@ public class ExpenseShareResponse
     public string ParticipantName { get; set; } = string.Empty;
 
     public decimal ShareAmount { get; set; }
+
+    public decimal? SharePercent { get; set; }
 }

@@ -42,6 +42,10 @@ var options = new DbContextOptionsBuilder<AppDbContext>()
 await using var db = new AppDbContext(options);
 
 if (args.Any(arg =>
+        arg.Equals("--course", StringComparison.OrdinalIgnoreCase)))
+    return await CourseDemo.RunAsync(db);
+
+if (args.Any(arg =>
         arg.Equals("--stats", StringComparison.OrdinalIgnoreCase)))
     return await SeedStatisticsAsync(db);
 

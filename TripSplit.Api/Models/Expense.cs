@@ -15,4 +15,8 @@ public class Expense
     public DateOnly Date { get; set; }
 
     public string Note { get; set; } = string.Empty;
+
+    public string Category { get; set; } = "Інше";
+
+    public string SplitMode { get; set; } = "equal";
 }

@@ -399,4 +399,120 @@ public class TripApiService
             .GetFromJsonAsync<BalanceResult>(
                 $"api/trips/{tripId}/balances");
     }
+
+    public async Task<TripStats> GetStatsAsync(int? tripId, string? category)
+    {
+        await PrepareAuthorizationAsync();
+        var query = new List<string>();
+        if (tripId is int id)
+            query.Add($"tripId={id}");
+        if (!string.IsNullOrWhiteSpace(category))
+            query.Add($"category={Uri.EscapeDataString(category)}");
+
+        var url = query.Count == 0
+            ? "api/stats"
+            : "api/stats?" + string.Join("&", query);
+        var response = await _httpClient.GetAsync(url);
+        if (!response.IsSuccessStatusCode)
+            throw new InvalidOperationException(
+                await ReadErrorAsync(response, "Не вдалося завантажити статистику."));
+
+        return await response.Content.ReadFromJsonAsync<TripStats>()
+            ?? new TripStats();
+    }
+
+    public async Task<BudgetSummary?> GetBudgetAsync(int tripId)
+    {
+        await PrepareAuthorizationAsync();
+        return await _httpClient.GetFromJsonAsync<BudgetSummary>(
+            $"api/trips/{tripId}/budget");
+    }
+
+    public async Task<SettlementComparison?> GetSettlementComparisonAsync(int tripId)
+    {
+        await PrepareAuthorizationAsync();
+        return await _httpClient.GetFromJsonAsync<SettlementComparison>(
+            $"api/trips/{tripId}/settlement-comparison");
+    }
+
+    public async Task<string> DownloadReportAsync(int tripId)
+    {
+        await PrepareAuthorizationAsync();
+        var response = await _httpClient.GetAsync($"api/trips/{tripId}/report.csv");
+        if (!response.IsSuccessStatusCode)
+            throw new InvalidOperationException(
+                await ReadErrorAsync(response, "Не вдалося створити звіт."));
+
+        var csv = await response.Content.ReadAsStringAsync();
+        var path = Path.Combine(FileSystem.CacheDirectory, $"tripsplit-{tripId}.csv");
+        await File.WriteAllTextAsync(path, csv, new System.Text.UTF8Encoding(true));
+        return path;
+    }
+
+    public async Task<List<TripActivity>> GetActivitiesAsync(int tripId)
+    {
+        await PrepareAuthorizationAsync();
+        return await _httpClient.GetFromJsonAsync<List<TripActivity>>(
+            $"api/trips/{tripId}/activities") ?? [];
+    }
+
+    public async Task SaveActivityAsync(int tripId, TripActivity activity)
+    {
+        await PrepareAuthorizationAsync();
+        var response = activity.Id == 0
+            ? await _httpClient.PostAsJsonAsync($"api/trips/{tripId}/activities", activity)
+            : await _httpClient.PutAsJsonAsync($"api/trips/{tripId}/activities/{activity.Id}", activity);
+        if (!response.IsSuccessStatusCode)
+            throw new InvalidOperationException(
+                await ReadErrorAsync(response, "Не вдалося зберегти активність."));
+    }
+
+    public async Task DeleteActivityAsync(int tripId, int activityId)
+    {
+        await PrepareAuthorizationAsync();
+        var response = await _httpClient.DeleteAsync(
+            $"api/trips/{tripId}/activities/{activityId}");
+        if (!response.IsSuccessStatusCode)
+            throw new InvalidOperationException(
+                await ReadErrorAsync(response, "Не вдалося видалити активність."));
+    }
+
+    public async Task<List<ChecklistItem>> GetChecklistAsync(int tripId)
+    {
+        await PrepareAuthorizationAsync();
+        return await _httpClient.GetFromJsonAsync<List<ChecklistItem>>(
+            $"api/trips/{tripId}/checklist") ?? [];
+    }
+
+    public async Task SaveChecklistItemAsync(int tripId, ChecklistItem item)
+    {
+        await PrepareAuthorizationAsync();
+        var response = item.Id == 0
+            ? await _httpClient.PostAsJsonAsync($"api/trips/{tripId}/checklist", item)
+            : await _httpClient.PutAsJsonAsync($"api/trips/{tripId}/checklist/{item.Id}", item);
+        if (!response.IsSuccessStatusCode)
+            throw new InvalidOperationException(
+                await ReadErrorAsync(response, "Не вдалося зберегти пункт."));
+    }
+
+    public async Task DeleteChecklistItemAsync(int tripId, int itemId)
+    {
+        await PrepareAuthorizationAsync();
+        var response = await _httpClient.DeleteAsync(
+            $"api/trips/{tripId}/checklist/{itemId}");
+        if (!response.IsSuccessStatusCode)
+            throw new InvalidOperationException(
+                await ReadErrorAsync(response, "Не вдалося видалити пункт."));
+    }
+
+    public async Task AddChecklistTemplateAsync(int tripId)
+    {
+        await PrepareAuthorizationAsync();
+        var response = await _httpClient.PostAsync(
+            $"api/trips/{tripId}/checklist/template",
+            null);
+        if (!response.IsSuccessStatusCode)
+            throw new InvalidOperationException(
+                await ReadErrorAsync(response, "Не вдалося додати шаблон."));
+    }
 }

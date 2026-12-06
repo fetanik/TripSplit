@@ -19,6 +19,8 @@ public class OwnerExpense
 
     public DateOnly Date { get; set; }
 
+    public string Category { get; set; } = "Інше";
+
     public string AmountText =>
         UiFormat.Money(Amount);
 

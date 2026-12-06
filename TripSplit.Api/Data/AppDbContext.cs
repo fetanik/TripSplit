@@ -28,6 +28,12 @@ public class AppDbContext
     public DbSet<SettlementPayment> SettlementPayments =>
         Set<SettlementPayment>();
 
+    public DbSet<TripActivity> TripActivities =>
+        Set<TripActivity>();
+
+    public DbSet<ChecklistItem> ChecklistItems =>
+        Set<ChecklistItem>();
+
     protected override void OnModelCreating(
         ModelBuilder modelBuilder)
     {
@@ -130,5 +136,61 @@ public class AppDbContext
         modelBuilder.Entity<SettlementPayment>()
             .Property(payment => payment.Note)
             .HasMaxLength(500);
+
+        modelBuilder.Entity<Trip>()
+            .Property(trip => trip.Budget)
+            .HasPrecision(18, 2);
+
+        modelBuilder.Entity<Expense>()
+            .Property(expense => expense.Category)
+            .HasMaxLength(40);
+
+        modelBuilder.Entity<Expense>()
+            .Property(expense => expense.SplitMode)
+            .HasMaxLength(16);
+
+        modelBuilder.Entity<ExpenseShare>()
+            .Property(share => share.SharePercent)
+            .HasPrecision(5, 2);
+
+        modelBuilder.Entity<TripActivity>()
+            .HasOne<Trip>()
+            .WithMany()
+            .HasForeignKey(activity => activity.TripId)
+            .OnDelete(DeleteBehavior.Cascade);
+
+        modelBuilder.Entity<TripActivity>()
+            .Property(activity => activity.Title)
+            .HasMaxLength(200);
+
+        modelBuilder.Entity<TripActivity>()
+            .Property(activity => activity.Place)
+            .HasMaxLength(200);
+
+        modelBuilder.Entity<TripActivity>()
+            .Property(activity => activity.Category)
+            .HasMaxLength(40);
+
+        modelBuilder.Entity<TripActivity>()
+            .Property(activity => activity.Notes)
+            .HasMaxLength(2000);
+
+        modelBuilder.Entity<TripActivity>()
+            .Property(activity => activity.EstimatedCost)
+            .HasPrecision(18, 2);
+
+        modelBuilder.Entity<ChecklistItem>()
+            .HasOne<Trip>()
+            .WithMany()
+            .HasForeignKey(item => item.TripId)
+            .OnDelete(DeleteBehavior.Cascade);
+
+        modelBuilder.Entity<ChecklistItem>()
+            .Property(item => item.Title)
+            .HasMaxLength(200);
+
+        modelBuilder.Entity<ChecklistItem>()
+            .Property(item => item.Category)
+            .HasMaxLength(40);
     }
 }

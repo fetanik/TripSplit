@@ -5,7 +5,7 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
     xmlns:views="clr-namespace:TripSplit.Views"
     x:Name="Page"
-    BackgroundColor="#FBFAF7"
+    BackgroundColor="#FFFFFF"
     NavigationPage.HasNavigationBar="False">
 
     <Grid>
@@ -18,11 +18,11 @@
             <Border StrokeThickness="0" StrokeShape="RoundRectangle 28">
                 <Grid>
                     <Image Source="cover_sea.jpg" Aspect="AspectFill" />
-                    <BoxView Color="#071A34" Opacity="0.45" />
+                    <BoxView Color="#32733B" Opacity="0.18" />
                     <VerticalStackLayout Padding="36,32" VerticalOptions="End" Spacing="16">
                         <HorizontalStackLayout Spacing="10">
                             <Border BackgroundColor="White" StrokeThickness="0" WidthRequest="38" HeightRequest="38" StrokeShape="RoundRectangle 12">
-                                <views:LineIcon Name="plane" IconColor="#3157D5" WidthRequest="18" HeightRequest="18" HorizontalOptions="Center" VerticalOptions="Center" />
+                                <views:LineIcon Name="plane" IconColor="#4A914D" WidthRequest="18" HeightRequest="18" HorizontalOptions="Center" VerticalOptions="Center" />
                             </Border>
                             <Label Text="TripSplit" TextColor="White" FontSize="22" FontFamily="OpenSansSemibold" VerticalOptions="Center" />
                         </HorizontalStackLayout>
@@ -42,14 +42,14 @@
         <ScrollView Grid.Column="1">
             <VerticalStackLayout Padding="40,28,40,28" Spacing="0" VerticalOptions="Start">
                 <HorizontalStackLayout x:Name="MobileLogo" IsVisible="False" Spacing="10" Margin="0,8,0,28">
-                    <Border BackgroundColor="#3157D5" StrokeThickness="0" WidthRequest="38" HeightRequest="38" StrokeShape="RoundRectangle 12">
+                    <Border BackgroundColor="#4A914D" StrokeThickness="0" WidthRequest="38" HeightRequest="38" StrokeShape="RoundRectangle 12">
                         <views:LineIcon Name="plane" IconColor="White" WidthRequest="18" HeightRequest="18" HorizontalOptions="Center" VerticalOptions="Center" />
                     </Border>
                     <Label VerticalOptions="Center" FontSize="22" FontFamily="OpenSansSemibold">
                         <Label.FormattedText>
                             <FormattedString>
-                                <Span Text="Trip" TextColor="#10213B" />
-                                <Span Text="Split" TextColor="#3157D5" />
+                                <Span Text="Trip" TextColor="#202820" />
+                                <Span Text="Split" TextColor="#4A914D" />
                             </FormattedString>
                         </Label.FormattedText>
                     </Label>

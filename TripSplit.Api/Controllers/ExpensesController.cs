@@ -5,6 +5,7 @@ using Microsoft.EntityFrameworkCore;
 using TripSplit.Api.Data;
 using TripSplit.Api.DTOs;
 using TripSplit.Api.Models;
+using TripSplit.Api.Services;
 
 namespace TripSplit.Api.Controllers;
 
@@ -126,17 +127,6 @@ public class ExpensesController : ControllerBase
             return BadRequest(
                 "Сума витрати повинна бути більшою за нуль.");
 
-        var participantIds = request.ParticipantIds
-            .Distinct()
-            .ToList();
-
-        if (participantIds.Count == 0)
-        {
-            return BadRequest(
-                "Оберіть хоча б одного учасника " +
-                "для розподілу витрати.");
-        }
-
         var tripParticipants =
             await _context.Participants
                 .Where(participant =>
@@ -160,15 +150,13 @@ public class ExpensesController : ControllerBase
                 .Select(participant => participant.Id)
                 .ToHashSet();
 
-        if (participantIds.Any(
-                participantId =>
-                    !validParticipantIds.Contains(
-                        participantId)))
-        {
-            return BadRequest(
-                "Один або кілька учасників " +
-                "не належать до цієї подорожі.");
-        }
+        var built = BuildShares(
+            request,
+            amount,
+            validParticipantIds);
+
+        if (built.Error is not null)
+            return BadRequest(built.Error);
 
         await using var transaction =
             await _context.Database
@@ -184,38 +172,20 @@ public class ExpensesController : ControllerBase
             Date = request.Date,
             Note =
                 request.Note?.Trim() ??
-                string.Empty
+                string.Empty,
+            Category = ExpenseCategories.Normalize(request.Category),
+            SplitMode = built.Mode
         };
 
         _context.Expenses.Add(expense);
 
         await _context.SaveChangesAsync();
 
-        var shareAmounts =
-            SplitAmount(
-                amount,
-                participantIds.Count);
-
-        var shares =
-            new List<ExpenseShare>();
-
-        for (var i = 0;
-             i < participantIds.Count;
-             i++)
-        {
-            shares.Add(
-                new ExpenseShare
-                {
-                    ExpenseId = expense.Id,
-                    ParticipantId =
-                        participantIds[i],
-                    ShareAmount =
-                        shareAmounts[i]
-                });
-        }
+        foreach (var share in built.Shares)
+            share.ExpenseId = expense.Id;
 
         _context.ExpenseShares
-            .AddRange(shares);
+            .AddRange(built.Shares);
 
         await _context.SaveChangesAsync();
 
@@ -230,7 +200,7 @@ public class ExpensesController : ControllerBase
         var result =
             ToResponse(
                 expense,
-                shares,
+                built.Shares,
                 participantNames);
 
         return CreatedAtAction(
@@ -278,18 +248,6 @@ public class ExpensesController : ControllerBase
             return BadRequest(
                 "Сума витрати повинна бути більшою за нуль.");
 
-        var participantIds =
-            request.ParticipantIds
-                .Distinct()
-                .ToList();
-
-        if (participantIds.Count == 0)
-        {
-            return BadRequest(
-                "Оберіть хоча б одного учасника " +
-                "для розподілу витрати.");
-        }
-
         var tripParticipants =
             await _context.Participants
                 .Where(participant =>
@@ -313,15 +271,13 @@ public class ExpensesController : ControllerBase
                 .Select(participant => participant.Id)
                 .ToHashSet();
 
-        if (participantIds.Any(
-                participantId =>
-                    !validParticipantIds.Contains(
-                        participantId)))
-        {
-            return BadRequest(
-                "Один або кілька учасників " +
-                "не належать до цієї подорожі.");
-        }
+        var built = BuildShares(
+            request,
+            amount,
+            validParticipantIds);
+
+        if (built.Error is not null)
+            return BadRequest(built.Error);
 
         await using var transaction =
             await _context.Database
@@ -335,6 +291,8 @@ public class ExpensesController : ControllerBase
         expense.Note =
             request.Note?.Trim() ??
             string.Empty;
+        expense.Category = ExpenseCategories.Normalize(request.Category);
+        expense.SplitMode = built.Mode;
 
         var oldShares =
             await _context.ExpenseShares
@@ -345,34 +303,13 @@ public class ExpensesController : ControllerBase
         _context.ExpenseShares
             .RemoveRange(oldShares);
 
-        // Спочатку видаляємо старий розподіл.
         await _context.SaveChangesAsync();
 
-        var shareAmounts =
-            SplitAmount(
-                amount,
-                participantIds.Count);
-
-        var newShares =
-            new List<ExpenseShare>();
-
-        for (var i = 0;
-             i < participantIds.Count;
-             i++)
-        {
-            newShares.Add(
-                new ExpenseShare
-                {
-                    ExpenseId = expense.Id,
-                    ParticipantId =
-                        participantIds[i],
-                    ShareAmount =
-                        shareAmounts[i]
-                });
-        }
+        foreach (var share in built.Shares)
+            share.ExpenseId = expense.Id;
 
         _context.ExpenseShares
-            .AddRange(newShares);
+            .AddRange(built.Shares);
 
         await _context.SaveChangesAsync();
 
@@ -387,7 +324,7 @@ public class ExpensesController : ControllerBase
         return Ok(
             ToResponse(
                 expense,
-                newShares,
+                built.Shares,
                 participantNames));
     }
 
@@ -438,6 +375,10 @@ public class ExpensesController : ControllerBase
 
             Date = expense.Date,
             Note = expense.Note,
+            Category = ExpenseCategories.Normalize(expense.Category),
+            SplitMode = string.IsNullOrWhiteSpace(expense.SplitMode)
+                ? ExpenseSplit.Equal
+                : expense.SplitMode,
 
             Shares = shares
                 .Select(
@@ -454,43 +395,63 @@ public class ExpensesController : ControllerBase
                                         "Невідомий учасник"),
 
                             ShareAmount =
-                                share.ShareAmount
+                                share.ShareAmount,
+                            SharePercent =
+                                share.SharePercent
                         })
                 .ToList()
         };
+    }
+
+    private static (string? Error, string Mode, List<ExpenseShare> Shares) BuildShares(
+        CreateExpenseRequest request,
+        decimal amount,
+        HashSet<int> validParticipantIds)
+    {
+        var inputs = (request.Shares ?? [])
+            .Select(share => new ExpenseSplit.ShareInput(
+                share.ParticipantId,
+                share.Amount,
+                share.Percent))
+            .ToList();
+
+        if (!ExpenseSplit.TryBuild(
+                amount,
+                request.SplitMode,
+                request.ParticipantIds,
+                inputs,
+                out var mode,
+                out var drafts,
+                out var error))
+        {
+            return (error, mode, []);
+        }
+
+        if (drafts.Any(draft =>
+                !validParticipantIds.Contains(draft.ParticipantId)))
+        {
+            return (
+                "Один або кілька учасників не належать до цієї подорожі.",
+                mode,
+                []);
+        }
+
+        return (
+            null,
+            mode,
+            drafts.Select(draft => new ExpenseShare
+            {
+                ParticipantId = draft.ParticipantId,
+                ShareAmount = draft.Amount,
+                SharePercent = draft.Percent
+            }).ToList());
     }
 
     private static List<decimal> SplitAmount(
         decimal amount,
         int participantCount)
     {
-        var totalCents =
-            (long)decimal.Round(
-                amount * 100m,
-                0,
-                MidpointRounding.AwayFromZero);
-
-        var baseCents =
-            totalCents / participantCount;
-
-        var remainder =
-            totalCents % participantCount;
-
-        var result =
-            new List<decimal>();
-
-        for (var i = 0;
-             i < participantCount;
-             i++)
-        {
-            var cents =
-                baseCents +
-                (i < remainder ? 1 : 0);
-
-            result.Add(cents / 100m);
-        }
-
-        return result;
+        return ExpenseSplit.SplitEqual(amount, participantCount);
     }
 
     private async Task<bool> OwnsTripAsync(int tripId)

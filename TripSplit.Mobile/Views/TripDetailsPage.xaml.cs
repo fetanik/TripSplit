@@ -32,7 +32,7 @@ public partial class TripDetailsPage : ContentPage
             : new Thickness(0, 0, 0, 24);
         Hero.HeightRequest = wide ? 340 : 400;
         Hero.Margin = wide ? new Thickness(0) : new Thickness(0);
-        HeroTitle.FontSize = wide ? 42 : 32;
+        HeroTitle.FontSize = wide ? 32 : 26;
         if (EditCaption is Button edit)
             edit.Text = wide ? "Редагувати" : "Змінити";
 

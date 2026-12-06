@@ -19,7 +19,7 @@ public static class ResponsiveLayout
 
         return Math.Max(
             320,
-            pageWidth - 248 - 48);
+            pageWidth - 220 - 48);
     }
 
     public static double Apply(

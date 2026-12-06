@@ -3,47 +3,51 @@
     xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
     xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml">
 
-    <Color x:Key="Primary">#354F41</Color>
-    <Color x:Key="PrimaryDark">#C5D5C8</Color>
-    <Color x:Key="PrimaryDarkText">#202722</Color>
-    <Color x:Key="Secondary">#E7EBE4</Color>
-    <Color x:Key="SecondaryDarkText">#D5DDD4</Color>
-    <Color x:Key="Tertiary">#B96B49</Color>
+    <Color x:Key="Primary">#4A914D</Color>
+    <Color x:Key="PrimaryDark">#32733B</Color>
+    <Color x:Key="PrimaryDarkText">#303B32</Color>
+    <Color x:Key="Secondary">#EDF4E9</Color>
+    <Color x:Key="SecondaryDarkText">#32733B</Color>
+    <Color x:Key="Tertiary">#849A53</Color>
+    <Color x:Key="Forest">#32733B</Color>
+    <Color x:Key="ActiveGreen">#4A914D</Color>
+    <Color x:Key="Canvas">#FAFAFA</Color>
+    <Color x:Key="Mint">#D9E7D6</Color>
 
     <Color x:Key="White">White</Color>
-    <Color x:Key="Black">#202722</Color>
-    <Color x:Key="Magenta">#354F41</Color>
-    <Color x:Key="MidnightBlue">#202722</Color>
-    <Color x:Key="OffBlack">#141816</Color>
+    <Color x:Key="Black">#303B32</Color>
+    <Color x:Key="Magenta">#4A914D</Color>
+    <Color x:Key="MidnightBlue">#32733B</Color>
+    <Color x:Key="OffBlack">#243028</Color>
 
-    <Color x:Key="Gray100">#F3F2EC</Color>
-    <Color x:Key="Gray200">#E4E6DE</Color>
-    <Color x:Key="Gray300">#DDDFD7</Color>
-    <Color x:Key="Gray400">#8A938A</Color>
-    <Color x:Key="Gray500">#687168</Color>
-    <Color x:Key="Gray600">#4E5850</Color>
-    <Color x:Key="Gray900">#202722</Color>
-    <Color x:Key="Gray950">#202722</Color>
+    <Color x:Key="Gray100">#FAFAFA</Color>
+    <Color x:Key="Gray200">#EDF4E9</Color>
+    <Color x:Key="Gray300">#DCE3D9</Color>
+    <Color x:Key="Gray400">#8A9386</Color>
+    <Color x:Key="Gray500">#757D75</Color>
+    <Color x:Key="Gray600">#5C665C</Color>
+    <Color x:Key="Gray900">#303B32</Color>
+    <Color x:Key="Gray950">#243028</Color>
 
-    <Color x:Key="PageBackground">#F8F7F4</Color>
-    <Color x:Key="PageBackgroundDark">#141816</Color>
+    <Color x:Key="PageBackground">#FAFAFA</Color>
+    <Color x:Key="PageBackgroundDark">#1C2820</Color>
     <Color x:Key="Surface">#FFFFFF</Color>
-    <Color x:Key="SurfaceDark">#1C2420</Color>
-    <Color x:Key="Ink">#202722</Color>
-    <Color x:Key="Muted">#687168</Color>
-    <Color x:Key="Field">#F8F7F4</Color>
-    <Color x:Key="FieldDark">#141816</Color>
-    <Color x:Key="Line">#DDDFD7</Color>
+    <Color x:Key="SurfaceDark">#243028</Color>
+    <Color x:Key="Ink">#303B32</Color>
+    <Color x:Key="Muted">#757D75</Color>
+    <Color x:Key="Field">#FFFFFF</Color>
+    <Color x:Key="FieldDark">#243028</Color>
+    <Color x:Key="Line">#DCE3D9</Color>
     <Color x:Key="LineDark">#3A443E</Color>
     <Color x:Key="Success">#168B67</Color>
     <Color x:Key="SuccessSoft">#E9F5F0</Color>
-    <Color x:Key="Danger">#C4473A</Color>
-    <Color x:Key="DangerSoft">#F8EBE8</Color>
-    <Color x:Key="Warning">#C4841D</Color>
-    <Color x:Key="HeroIndigo">#354F41</Color>
-    <Color x:Key="HeroBlue">#2F6B4F</Color>
-    <Color x:Key="HeroTeal">#0F766E</Color>
-    <Color x:Key="HeroSlate">#4E5850</Color>
+    <Color x:Key="Danger">#E75B4F</Color>
+    <Color x:Key="DangerSoft">#FDEFEC</Color>
+    <Color x:Key="Warning">#F59E0B</Color>
+    <Color x:Key="HeroIndigo">#4A914D</Color>
+    <Color x:Key="HeroBlue">#32733B</Color>
+    <Color x:Key="HeroTeal">#849A53</Color>
+    <Color x:Key="HeroSlate">#303B32</Color>
 
     <SolidColorBrush x:Key="PrimaryBrush" Color="{StaticResource Primary}"/>
     <SolidColorBrush x:Key="SecondaryBrush" Color="{StaticResource Secondary}"/>

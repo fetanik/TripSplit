@@ -45,9 +45,15 @@ public class AddTripViewModel : BaseViewModel
     public DateTime? EndDate
     {
         get => _endDate;
-        set => SetProperty(
-            ref _endDate,
-            value);
+        set => SetProperty(ref _endDate, value);
+    }
+
+    private string _budgetText = string.Empty;
+
+    public string BudgetText
+    {
+        get => _budgetText;
+        set => SetProperty(ref _budgetText, value);
     }
 
     public ICommand SaveCommand { get; }
@@ -88,6 +94,7 @@ public class AddTripViewModel : BaseViewModel
             Destination = trip.Destination;
             StartDate = trip.StartDate.ToDateTime(TimeOnly.MinValue);
             EndDate = trip.EndDate.ToDateTime(TimeOnly.MinValue);
+            BudgetText = trip.Budget?.ToString("0.##", System.Globalization.CultureInfo.CurrentCulture) ?? string.Empty;
         }
         catch (Exception ex)
         {
@@ -149,6 +156,26 @@ public class AddTripViewModel : BaseViewModel
             return;
         }
 
+        decimal? budget = null;
+        if (!string.IsNullOrWhiteSpace(BudgetText))
+        {
+            if (!decimal.TryParse(
+                    BudgetText.Replace(',', '.'),
+                    System.Globalization.NumberStyles.Number,
+                    System.Globalization.CultureInfo.InvariantCulture,
+                    out var parsed) ||
+                parsed < 0)
+            {
+                await Shell.Current.DisplayAlertAsync(
+                    "Помилка",
+                    "Бюджет має бути невід'ємною сумою або порожнім.",
+                    "OK");
+                return;
+            }
+
+            budget = decimal.Round(parsed, 2);
+        }
+
         try
         {
             IsBusy = true;
@@ -160,7 +187,8 @@ public class AddTripViewModel : BaseViewModel
                     Name = name,
                     Destination = destination,
                     StartDate = DateOnly.FromDateTime(startDate),
-                    EndDate = DateOnly.FromDateTime(endDate)
+                    EndDate = DateOnly.FromDateTime(endDate),
+                    Budget = budget
                 };
 
             if (IsEdit)

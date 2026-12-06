@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using TripSplit.Api.Data;
 using TripSplit.Api.Models;
+using TripSplit.Api.Services;
 
 namespace TripSplit.Api.Controllers;
 
@@ -113,6 +114,11 @@ public class TripsController : ControllerBase
                 "Дата завершення не може бути раніше дати початку.");
         }
 
+        if (!TryNormalizeBudget(trip.Budget, out var budget, out var budgetError))
+            return BadRequest(budgetError);
+
+        trip.Budget = budget;
+
         _context.Trips.Add(trip);
 
         await _context.SaveChangesAsync();
@@ -175,6 +181,25 @@ public class TripsController : ControllerBase
                 "Дата завершення не може бути раніше дати початку.");
         }
 
+        if (!TryNormalizeBudget(trip.Budget, out var budget, out var budgetError))
+            return BadRequest(budgetError);
+
+        var outside = await _context.TripActivities
+            .Where(activity =>
+                activity.TripId == id &&
+                (activity.Date < trip.StartDate ||
+                 activity.Date > trip.EndDate))
+            .Select(activity => activity.Title)
+            .ToListAsync();
+
+        if (outside.Count > 0)
+        {
+            return BadRequest(
+                "Неможливо змінити дати подорожі: активності «" +
+                string.Join("», «", outside) +
+                "» опиняться поза її межами.");
+        }
+
         existingTrip.Name =
             name;
 
@@ -186,6 +211,8 @@ public class TripsController : ControllerBase
 
         existingTrip.EndDate =
             trip.EndDate;
+
+        existingTrip.Budget = budget;
 
         await _context.SaveChangesAsync();
 
@@ -457,6 +484,33 @@ public class TripsController : ControllerBase
                     StringComparison.OrdinalIgnoreCase),
             _ => false
         };
+    }
+
+    private static bool TryNormalizeBudget(
+        decimal? value,
+        out decimal? budget,
+        out string? error)
+    {
+        if (value is null)
+        {
+            budget = null;
+            error = null;
+            return true;
+        }
+
+        budget = decimal.Round(
+            value.Value,
+            2,
+            MidpointRounding.AwayFromZero);
+
+        if (budget < 0)
+        {
+            error = "Бюджет не може бути від'ємним.";
+            return false;
+        }
+
+        error = null;
+        return true;
     }
 
     private string GetCurrentUserId()

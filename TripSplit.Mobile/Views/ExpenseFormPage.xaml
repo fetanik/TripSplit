@@ -1,4 +1,4 @@
-﻿<?xml version="1.0" encoding="utf-8" ?>
+<?xml version="1.0" encoding="utf-8" ?>
 
 <ContentPage
     x:Class="TripSplit.Views.ExpenseFormPage"
@@ -7,7 +7,7 @@
     xmlns:chrome="clr-namespace:TripSplit.Views"
     Shell.NavBarIsVisible="False"
     Shell.TabBarIsVisible="False"
-    BackgroundColor="#F6F5F1"
+    BackgroundColor="{StaticResource Canvas}"
     Title="Витрата">
 
     <chrome:TripChrome x:Name="Chrome">
@@ -97,6 +97,50 @@
                         Grid.Row="1"
                         Grid.ColumnSpan="2"
                         Spacing="14">
+                        <Label Text="Категорія" Style="{StaticResource FieldLabel}" />
+                        <Border Style="{StaticResource FieldHost}">
+                            <Picker ItemsSource="{Binding Categories}" SelectedItem="{Binding Category}" Title="Категорія" />
+                        </Border>
+                        <Label Text="Розподіл" Style="{StaticResource FieldLabel}" />
+                        <HorizontalStackLayout Spacing="8">
+                            <Button Text="Порівну" Command="{Binding SetSplitModeCommand}" CommandParameter="Порівну" CornerRadius="10" HeightRequest="44" Padding="18,0" FontSize="13">
+                                <Button.Triggers>
+                                    <DataTrigger TargetType="Button" Binding="{Binding IsEqualSplit}" Value="True">
+                                        <Setter Property="BackgroundColor" Value="{StaticResource Primary}" />
+                                        <Setter Property="TextColor" Value="White" />
+                                    </DataTrigger>
+                                    <DataTrigger TargetType="Button" Binding="{Binding IsEqualSplit}" Value="False">
+                                        <Setter Property="BackgroundColor" Value="{StaticResource Secondary}" />
+                                        <Setter Property="TextColor" Value="{StaticResource Ink}" />
+                                    </DataTrigger>
+                                </Button.Triggers>
+                            </Button>
+                            <Button Text="Суми" Command="{Binding SetSplitModeCommand}" CommandParameter="Сумами" CornerRadius="10" HeightRequest="44" Padding="18,0" FontSize="13">
+                                <Button.Triggers>
+                                    <DataTrigger TargetType="Button" Binding="{Binding IsAmountSplit}" Value="True">
+                                        <Setter Property="BackgroundColor" Value="{StaticResource Primary}" />
+                                        <Setter Property="TextColor" Value="White" />
+                                    </DataTrigger>
+                                    <DataTrigger TargetType="Button" Binding="{Binding IsAmountSplit}" Value="False">
+                                        <Setter Property="BackgroundColor" Value="{StaticResource Secondary}" />
+                                        <Setter Property="TextColor" Value="{StaticResource Ink}" />
+                                    </DataTrigger>
+                                </Button.Triggers>
+                            </Button>
+                            <Button Text="Відсотки" Command="{Binding SetSplitModeCommand}" CommandParameter="Відсотками" CornerRadius="10" HeightRequest="44" Padding="18,0" FontSize="13">
+                                <Button.Triggers>
+                                    <DataTrigger TargetType="Button" Binding="{Binding IsPercentSplit}" Value="True">
+                                        <Setter Property="BackgroundColor" Value="{StaticResource Primary}" />
+                                        <Setter Property="TextColor" Value="White" />
+                                    </DataTrigger>
+                                    <DataTrigger TargetType="Button" Binding="{Binding IsPercentSplit}" Value="False">
+                                        <Setter Property="BackgroundColor" Value="{StaticResource Secondary}" />
+                                        <Setter Property="TextColor" Value="{StaticResource Ink}" />
+                                    </DataTrigger>
+                                </Button.Triggers>
+                            </Button>
+                        </HorizontalStackLayout>
+                        <Label Text="{Binding SplitHint}" Style="{StaticResource SecondaryLabel}" />
                         <Label Text="Між ким розподілити?" Style="{StaticResource SectionTitle}" />
                         <VerticalStackLayout
                             BindableLayout.ItemsSource="{Binding ParticipantSelections}"
@@ -110,7 +154,7 @@
                                                 <Setter Property="Stroke" Value="{StaticResource Primary}" />
                                             </DataTrigger>
                                         </Border.Triggers>
-                                        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8">
+                                        <Grid ColumnDefinitions="Auto,*,120" ColumnSpacing="8">
                                             <CheckBox
                                                 IsChecked="{Binding IsSelected, Mode=TwoWay}"
                                                 VerticalOptions="Center" />
@@ -120,6 +164,12 @@
                                                 FontSize="16"
                                                 VerticalOptions="Center"
                                                 LineBreakMode="TailTruncation" />
+                                            <Border Grid.Column="2" Style="{StaticResource FieldHost}" Padding="8,0" IsVisible="{Binding ShowShare}">
+                                                <Entry
+                                                    Text="{Binding ShareText}"
+                                                    Keyboard="Numeric"
+                                                    Placeholder="Частка" />
+                                            </Border>
                                         </Grid>
                                     </Border>
                                 </DataTemplate>

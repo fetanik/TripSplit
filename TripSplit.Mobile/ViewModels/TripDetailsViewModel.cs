@@ -128,6 +128,39 @@ public class TripDetailsViewModel : BaseViewModel
 
     public ICommand OpenBalancesCommand { get; }
 
+    public ICommand OpenItineraryCommand { get; }
+
+    public ICommand OpenChecklistCommand { get; }
+
+    public ICommand ExportReportCommand { get; }
+
+    public string BudgetLine { get; private set; } = "Бюджет не задано.";
+
+    public string BudgetMessage { get; private set; } = string.Empty;
+
+    public bool HasBudget { get; private set; }
+
+    public double BudgetProgress { get; private set; }
+
+    public Microsoft.Maui.Graphics.Color BudgetBarColor { get; private set; } =
+        Microsoft.Maui.Graphics.Color.FromArgb("#4A914D");
+
+    public string BudgetValueText { get; private set; } = "Не задано";
+
+    public string SpentValueText { get; private set; } = "0,00 грн";
+
+    public string RemainingValueText { get; private set; } = "—";
+
+    public string UsedPercentText { get; private set; } = "0%";
+
+    public string NextActivityText { get; private set; } = "Активностей ще немає";
+
+    public string PrepText { get; private set; } = "Чекліст порожній";
+
+    public double PrepProgress { get; private set; }
+
+    public string OutstandingText { get; private set; } = "0,00 грн";
+
     public TripDetailsViewModel(
         TripApiService tripApiService)
     {
@@ -147,6 +180,14 @@ public class TripDetailsViewModel : BaseViewModel
             new Command(
                 async () =>
                     await OpenBalancesAsync());
+
+        OpenItineraryCommand = new Command(async () =>
+            await Shell.Current.GoToAsync($"{nameof(Views.ItineraryPage)}?tripId={TripId}"));
+
+        OpenChecklistCommand = new Command(async () =>
+            await Shell.Current.GoToAsync($"{nameof(Views.ChecklistPage)}?tripId={TripId}"));
+
+        ExportReportCommand = new Command(async () => await ExportAsync());
     }
 
     public async Task LoadAsync()
@@ -188,12 +229,91 @@ public class TripDetailsViewModel : BaseViewModel
             ApplyCover(trip);
 
             await LoadSummaryAsync();
+            await LoadBudgetAsync();
         }
         catch (Exception ex)
         {
             await Shell.Current.DisplayAlertAsync(
                 "Помилка",
                 UiErrors.ForUser(ex, "Не вдалося завантажити подорож."),
+                "OK");
+        }
+        finally
+        {
+            IsBusy = false;
+        }
+    }
+
+    private async Task LoadBudgetAsync()
+    {
+        var budget = await _tripApiService.GetBudgetAsync(TripId);
+        SpentValueText = UiFormat.Money(budget?.Spent ?? 0m);
+        if (budget is null || !budget.HasBudget)
+        {
+            HasBudget = false;
+            BudgetProgress = 0;
+            BudgetValueText = "Не задано";
+            RemainingValueText = "—";
+            UsedPercentText = "0%";
+            BudgetLine = "Бюджет не задано.";
+            BudgetMessage = budget?.Message ?? string.Empty;
+        }
+        else
+        {
+            HasBudget = true;
+            var ratio = budget.Budget is > 0
+                ? budget.Spent / budget.Budget.Value
+                : 0m;
+            BudgetProgress = (double)Math.Min(1m, Math.Max(0m, ratio));
+            BudgetValueText = UiFormat.Money(budget.Budget ?? 0m);
+            RemainingValueText = budget.Overspent
+                ? $"Перевитрата {UiFormat.Money(-(budget.Remaining ?? 0m))}"
+                : UiFormat.Money(budget.Remaining ?? 0m);
+            UsedPercentText = $"{budget.UsedPercent:0.#}%";
+            BudgetLine = RemainingValueText;
+            BudgetMessage = budget.Message;
+            BudgetBarColor = budget.Overspent
+                ? Microsoft.Maui.Graphics.Color.FromArgb("#E75B4F")
+                : budget.Warning
+                    ? Microsoft.Maui.Graphics.Color.FromArgb("#F59E0B")
+                    : Microsoft.Maui.Graphics.Color.FromArgb("#4A914D");
+        }
+
+        if (budget is null || !budget.HasBudget)
+            BudgetBarColor = Microsoft.Maui.Graphics.Color.FromArgb("#4A914D");
+
+        OnPropertyChanged(nameof(HasBudget));
+        OnPropertyChanged(nameof(BudgetProgress));
+        OnPropertyChanged(nameof(BudgetBarColor));
+        OnPropertyChanged(nameof(BudgetLine));
+        OnPropertyChanged(nameof(BudgetMessage));
+        OnPropertyChanged(nameof(BudgetValueText));
+        OnPropertyChanged(nameof(SpentValueText));
+        OnPropertyChanged(nameof(RemainingValueText));
+        OnPropertyChanged(nameof(UsedPercentText));
+    }
+
+    private async Task ExportAsync()
+    {
+        if (TripId <= 0 || IsBusy)
+            return;
+
+        try
+        {
+            IsBusy = true;
+            var path = await _tripApiService.DownloadReportAsync(TripId);
+            IsBusy = false;
+            await Share.Default.RequestAsync(new ShareFileRequest
+            {
+                Title = "Звіт TripSplit",
+                File = new ShareFile(path)
+            });
+        }
+        catch (Exception ex)
+        {
+            await Shell.Current.DisplayAlertAsync(
+                "Звіт",
+                UiErrors.ForUser(ex, "Не вдалося експортувати звіт."),
                 "OK");
         }
         finally
@@ -274,11 +394,36 @@ public class TripDetailsViewModel : BaseViewModel
             {
                 PerPersonText = string.Empty;
             }
+
+            var owed = balances?.Balances
+                .Where(item => item.Balance > 0)
+                .Sum(item => item.Balance) ?? 0m;
+            OutstandingText = UiFormat.Money(owed);
+            OnPropertyChanged(nameof(OutstandingText));
         }
         catch
         {
             ExpenseSummary = "—";
         }
+
+        var activities = await _tripApiService.GetActivitiesAsync(TripId);
+        var next = activities.FirstOrDefault(item => !item.IsCompleted)
+            ?? activities.FirstOrDefault();
+        NextActivityText = next is null
+            ? "Активностей ще немає"
+            : $"{next.WhenText} · {next.Title}";
+        OnPropertyChanged(nameof(NextActivityText));
+
+        var checklist = await _tripApiService.GetChecklistAsync(TripId);
+        var done = checklist.Count(item => item.IsCompleted);
+        PrepText = checklist.Count == 0
+            ? "Чекліст порожній"
+            : $"{done} з {checklist.Count}";
+        PrepProgress = checklist.Count == 0
+            ? 0
+            : (double)done / checklist.Count;
+        OnPropertyChanged(nameof(PrepText));
+        OnPropertyChanged(nameof(PrepProgress));
     }
 
     public async Task UploadCoverAsync(

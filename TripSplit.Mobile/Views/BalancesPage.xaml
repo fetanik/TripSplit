@@ -1,4 +1,4 @@
-﻿<?xml version="1.0" encoding="utf-8" ?>
+<?xml version="1.0" encoding="utf-8" ?>
 
 <ContentPage
     x:Class="TripSplit.Views.BalancesPage"
@@ -8,7 +8,7 @@
     xmlns:chrome="clr-namespace:TripSplit.Views"
     Shell.NavBarIsVisible="False"
     Shell.TabBarIsVisible="False"
-    BackgroundColor="#F6F5F1"
+    BackgroundColor="{StaticResource Canvas}"
     Title="Баланс">
 
     <chrome:TripChrome x:Name="Chrome">
@@ -22,16 +22,8 @@
 
                 <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8">
                     <Button
-                        Text="←"
-                        WidthRequest="44"
-                        HeightRequest="44"
-                        CornerRadius="22"
-                        Padding="0"
-                        FontSize="20"
-                        BackgroundColor="{StaticResource Surface}"
-                        TextColor="{StaticResource Ink}"
-                        BorderColor="{StaticResource Line}"
-                        BorderWidth="1"
+                        Text="Назад"
+                        Style="{StaticResource SecondaryButton}"
                         Clicked="OnBackClicked" />
                     <VerticalStackLayout Grid.Column="1" Spacing="4" VerticalOptions="Center">
                         <Label
@@ -95,6 +87,35 @@
                                     FontSize="24"
                                     TextColor="{StaticResource Primary}" />
                             </Grid>
+                        </Border>
+
+                        <Border Style="{StaticResource Card}" StrokeShape="RoundRectangle 16">
+                            <VerticalStackLayout Spacing="8">
+                                <Label Text="Порівняння алгоритмів" Style="{StaticResource SectionTitle}" />
+                                <Grid ColumnDefinitions="*,*" ColumnSpacing="12" RowDefinitions="Auto,Auto,Auto" RowSpacing="8">
+                                    <VerticalStackLayout Spacing="2">
+                                        <Label Text="Жадібний" Style="{StaticResource SecondaryLabel}" FontSize="12" />
+                                        <Label Text="{Binding GreedyCountText}" FontFamily="OpenSansSemibold" FontSize="18" LineBreakMode="WordWrap" />
+                                        <Label Text="{Binding GreedyTimeText}" Style="{StaticResource SecondaryLabel}" />
+                                        <Border HeightRequest="8" WidthRequest="{Binding GreedyBarWidth}" HorizontalOptions="Start" BackgroundColor="{StaticResource Primary}" StrokeThickness="0" StrokeShape="RoundRectangle 4" />
+                                    </VerticalStackLayout>
+                                    <VerticalStackLayout Grid.Column="1" Spacing="2">
+                                        <Label Text="Точний" Style="{StaticResource SecondaryLabel}" FontSize="12" />
+                                        <Label Text="{Binding ExactCountText}" FontFamily="OpenSansSemibold" FontSize="18" LineBreakMode="WordWrap" />
+                                        <Label Text="{Binding ExactTimeText}" Style="{StaticResource SecondaryLabel}" />
+                                        <Border HeightRequest="8" WidthRequest="{Binding ExactBarWidth}" HorizontalOptions="Start" BackgroundColor="{StaticResource Tertiary}" StrokeThickness="0" StrokeShape="RoundRectangle 4" />
+                                    </VerticalStackLayout>
+                                    <VerticalStackLayout Grid.Row="1" Spacing="2">
+                                        <Label Text="Заощаджено переказів" Style="{StaticResource SecondaryLabel}" FontSize="12" />
+                                        <Label Text="{Binding SavedTransfersText}" FontFamily="OpenSansSemibold" FontSize="18" />
+                                    </VerticalStackLayout>
+                                    <VerticalStackLayout Grid.Row="1" Grid.Column="1" Spacing="2">
+                                        <Label Text="Зменшення" Style="{StaticResource SecondaryLabel}" FontSize="12" />
+                                        <Label Text="{Binding ReductionText}" FontFamily="OpenSansSemibold" FontSize="18" />
+                                    </VerticalStackLayout>
+                                </Grid>
+                                <Label Text="{Binding ComparisonNote}" Style="{StaticResource SecondaryLabel}" IsVisible="{Binding HasComparisonNote}" LineBreakMode="WordWrap" />
+                            </VerticalStackLayout>
                         </Border>
 
                         <Label Text="Учасники" Style="{StaticResource SectionTitle}" />
@@ -220,44 +241,20 @@
                                 <DataTemplate>
                                     <Border Style="{StaticResource Card}">
                                         <VerticalStackLayout Spacing="8">
-                                            <Grid ColumnDefinitions="Auto,Auto,Auto,*,Auto" ColumnSpacing="8">
-                                                <Border Style="{StaticResource Avatar}" WidthRequest="36" HeightRequest="36">
-                                                    <Label Text="{Binding FromInitial}" Style="{StaticResource AvatarLabel}" FontSize="14" />
-                                                </Border>
-                                                <Label
-                                                    Grid.Column="1"
-                                                    Text="→"
-                                                    FontSize="18"
-                                                    VerticalOptions="Center"
-                                                    TextColor="{StaticResource Muted}" />
-                                                <Border Grid.Column="2" Style="{StaticResource Avatar}" WidthRequest="36" HeightRequest="36">
-                                                    <Label Text="{Binding ToInitial}" Style="{StaticResource AvatarLabel}" FontSize="14" />
-                                                </Border>
-                                                <Label
-                                                    Grid.Column="3"
-                                                    Text="{Binding TransferText}"
-                                                    FontFamily="OpenSansSemibold"
-                                                    FontSize="15"
-                                                    VerticalOptions="Center"
-                                                    LineBreakMode="TailTruncation" />
-<Label
-                                                Grid.Column="4"
-                                                Text="{Binding AmountText}"
-                                                FontFamily="OpenSansSemibold"
-                                                FontSize="16"
-                                                TextColor="{StaticResource Primary}"
-                                                VerticalOptions="Center" />
-                                            </Grid>
+                                            <Label Text="{Binding FromParticipantName}" FontFamily="OpenSansSemibold" FontSize="16" LineBreakMode="WordWrap" />
+                                            <Label Text="→" TextColor="{StaticResource Muted}" FontSize="18" />
+                                            <Label Text="{Binding ToParticipantName}" FontFamily="OpenSansSemibold" FontSize="16" LineBreakMode="WordWrap" />
+                                            <Label Text="{Binding AmountText}" FontFamily="OpenSansSemibold" FontSize="20" TextColor="{StaticResource Primary}" />
                                             <Button
                                                 Text="Оплатити"
                                                 Style="{StaticResource SecondaryButton}"
-                                                HorizontalOptions="Fill"
+                                                HorizontalOptions="Start"
                                                 Command="{Binding Source={x:Reference Page}, Path=BindingContext.OpenPayMenuCommand}"
                                                 CommandParameter="{Binding .}" />
                                             <Button
                                                 Text="Позначити як сплачено"
                                                 Style="{StaticResource PrimaryButton}"
-                                                HorizontalOptions="Fill"
+                                                HorizontalOptions="Start"
                                                 Command="{Binding Source={x:Reference Page}, Path=BindingContext.BeginPaymentCommand}"
                                                 CommandParameter="{Binding .}" />
                                         </VerticalStackLayout>
@@ -281,7 +278,8 @@
                                                         Grid.Column="1"
                                                         Text="{Binding TransferText}"
                                                         FontFamily="OpenSansSemibold"
-                                                        VerticalOptions="Center" />
+                                                        VerticalOptions="Center"
+                                                        LineBreakMode="WordWrap" />
                                                     <Label
                                                         Grid.Column="2"
                                                         Text="{Binding AmountText}"
@@ -291,7 +289,7 @@
                                                 </Grid>
                                                 <Label Text="{Binding DateText}" Style="{StaticResource SecondaryLabel}" />
                                                 <Label
-                                                    Text="{Binding Note}"
+                                                    Text="{Binding DisplayNote}"
                                                     Style="{StaticResource SecondaryLabel}"
                                                     IsVisible="{Binding HasNote}" />
                                                 <Button
@@ -326,9 +324,9 @@
                     <Label Text="{Binding PayMenuTransfer}" FontFamily="OpenSansSemibold" FontSize="18" />
                     <Label Text="{Binding PayMenuAmount}" FontFamily="OpenSansSemibold" FontSize="22" TextColor="{StaticResource Primary}" />
                     <Label
-                        Text="Після переказу поверніться в TripSplit і позначте оплату як виконану."
+                        Text="Після переказу поверніться в TripSplit і позначте оплату як виконану. Відкриття банку не погашає борг."
                         Style="{StaticResource SecondaryLabel}" />
-                    <Button Text="Відкрити Приват24" Style="{StaticResource PrimaryButton}" Command="{Binding OpenPrivat24Command}" />
+                    <Button Text="Відкрити посилання для оплати" Style="{StaticResource PrimaryButton}" Command="{Binding OpenPrivat24Command}" />
                     <Button Text="Скопіювати суму" Style="{StaticResource SecondaryButton}" Command="{Binding CopyAmountCommand}" />
                     <Button Text="Скасувати" Style="{StaticResource SecondaryButton}" Command="{Binding ClosePayMenuCommand}" />
                 </VerticalStackLayout>

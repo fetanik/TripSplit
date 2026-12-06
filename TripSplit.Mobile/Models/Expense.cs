@@ -20,6 +20,10 @@ public class Expense
 
     public string Note { get; set; } = string.Empty;
 
+    public string Category { get; set; } = "Інше";
+
+    public string SplitMode { get; set; } = "equal";
+
     public List<ExpenseShare> Shares { get; set; } = new();
 
     public string AmountText =>
@@ -31,9 +35,17 @@ public class Expense
     public string PaidByText =>
         $"Сплатив(ла): {PaidByName}";
 
+    public string MetaText =>
+        $"{PaidByText} · {DateText}";
+
     public string Initial =>
         UiFormat.Initial(PaidByName);
 
+    public string DisplayNote =>
+        Note.Trim() == CourseNote.Marker
+            ? string.Empty
+            : Note;
+
     public bool HasNote =>
-        !string.IsNullOrWhiteSpace(Note);
+        !string.IsNullOrWhiteSpace(DisplayNote);
 }

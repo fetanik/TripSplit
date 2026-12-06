@@ -8,5 +8,7 @@ public class ChartSlice
 
     public string AmountText { get; init; } = string.Empty;
 
-    public string ColorHex { get; init; } = "#3157D5";
+    public string ColorHex { get; init; } = "#4A914D";
+
+    public DateOnly? SortDate { get; init; }
 }

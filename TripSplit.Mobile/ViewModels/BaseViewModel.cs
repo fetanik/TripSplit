@@ -18,8 +18,11 @@ public abstract class BaseViewModel : INotifyPropertyChanged
 
             _isBusy = value;
             OnPropertyChanged();
+            OnPropertyChanged(nameof(IsNotBusy));
         }
     }
+
+    public bool IsNotBusy => !IsBusy;
 
     protected bool SetProperty<T>(
         ref T backingStore,

@@ -6,7 +6,7 @@
     xmlns:chrome="clr-namespace:TripSplit.Views"
     Shell.NavBarIsVisible="False"
     Shell.TabBarIsVisible="False"
-    BackgroundColor="#F6F5F1"
+    BackgroundColor="{StaticResource Canvas}"
     Title="Налаштування">
 
     <chrome:TripChrome Section="settings">

@@ -57,13 +57,9 @@ public partial class ParticipantsPage : ContentPage
                 ? 34
                 : 28;
 
-        var columns = Width >= ResponsiveLayout.Expanded
-            ? 3
-            : Width >= ResponsiveLayout.Wide
-                ? 2
-                : 1;
+        var columns = hostWidth >= 860 ? 2 : 1;
 
-        CardWidth = Math.Max(220, hostWidth / columns - 16);
+        CardWidth = Math.Max(280, hostWidth / columns - 16);
     }
 
     protected override async void OnAppearing()

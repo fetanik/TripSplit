@@ -36,6 +36,10 @@ public partial class StatsPage : ContentPage
             Place(SummaryTotal, 0, 0);
             Place(SummaryTrips, 0, 1);
             Place(SummaryExpenses, 0, 2);
+            SetColumns(FinanceGrid, 1);
+            Place(FinanceBudget, 0, 0);
+            Place(FinanceDebt, 0, 1);
+            Place(FinancePaid, 0, 2);
             SetColumns(InsightGrid, 1);
             Place(InsightTrip, 0, 0);
             Place(InsightLargest, 0, 1);
@@ -49,6 +53,10 @@ public partial class StatsPage : ContentPage
             Place(SummaryTotal, 0, 0);
             Place(SummaryTrips, 1, 0);
             Place(SummaryExpenses, 2, 0);
+            SetColumns(FinanceGrid, 3);
+            Place(FinanceBudget, 0, 0);
+            Place(FinanceDebt, 1, 0);
+            Place(FinancePaid, 2, 0);
             SetColumns(InsightGrid, 2);
             Place(InsightTrip, 0, 0);
             Place(InsightLargest, 1, 0);
@@ -62,6 +70,10 @@ public partial class StatsPage : ContentPage
             Place(SummaryTotal, 0, 0);
             Place(SummaryTrips, 1, 0);
             Place(SummaryExpenses, 2, 0);
+            SetColumns(FinanceGrid, 3);
+            Place(FinanceBudget, 0, 0);
+            Place(FinanceDebt, 1, 0);
+            Place(FinancePaid, 2, 0);
             SetColumns(InsightGrid, 3);
             Place(InsightTrip, 0, 0);
             Place(InsightLargest, 1, 0);

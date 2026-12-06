@@ -7,4 +7,6 @@ public class ExpenseShare
     public string ParticipantName { get; set; } = string.Empty;
 
     public decimal ShareAmount { get; set; }
+
+    public decimal? SharePercent { get; set; }
 }

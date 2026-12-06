@@ -9,4 +9,6 @@ public class ExpenseShare
     public int ParticipantId { get; set; }
 
     public decimal ShareAmount { get; set; }
+
+    public decimal? SharePercent { get; set; }
 }

@@ -18,7 +18,7 @@ public class LineIcon : ContentView
             nameof(IconColor),
             typeof(Color),
             typeof(LineIcon),
-            Color.FromArgb("#10213B"),
+            Color.FromArgb("#202820"),
             propertyChanged: (bindable, _, _) =>
                 ((LineIcon)bindable).Redraw());
 
@@ -46,7 +46,8 @@ public class LineIcon : ContentView
             ["eye"] = "M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z",
             ["eye-off"] = "M3 3l18 18 M10.6 6.2A10 10 0 0 1 12 6c6 0 10 6 10 6a18 18 0 0 1-3.2 3.8 M6.1 6.1C3.6 7.8 2 12 2 12a18 18 0 0 0 6.4 6.2 M9.9 9.9a3 3 0 0 0 4.2 4.2",
             ["user-plus"] = "M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2 M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8z M19 8v6 M22 11h-6",
-            ["dollar"] = "M12 2v20 M17 6.5c0-1.8-2.2-3-5-3s-5 1.2-5 3 2.2 2.8 5 3.2 5 1.5 5 3.3-2.2 3-5 3-5-1.2-5-3"
+            ["dollar"] = "M12 2v20 M17 6.5c0-1.8-2.2-3-5-3s-5 1.2-5 3 2.2 2.8 5 3.2 5 1.5 5 3.3-2.2 3-5 3-5-1.2-5-3",
+            ["search"] = "M11 19a8 8 0 1 0 0-16 8 8 0 0 0 0 16z M21 21l-4.3-4.3"
         };
 
     public string Name

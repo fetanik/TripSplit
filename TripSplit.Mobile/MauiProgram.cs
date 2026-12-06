@@ -75,6 +75,12 @@ public static class MauiProgram
             .AddTransient<AddTripViewModel>();
 
         builder.Services
+            .AddTransient<ItineraryViewModel>();
+
+        builder.Services
+            .AddTransient<ChecklistViewModel>();
+
+        builder.Services
             .AddTransient<TripDetailsViewModel>();
 
         builder.Services
@@ -119,6 +125,12 @@ public static class MauiProgram
 
         builder.Services
             .AddTransient<AddTripPage>();
+
+        builder.Services
+            .AddTransient<ItineraryPage>();
+
+        builder.Services
+            .AddTransient<ChecklistPage>();
 
         builder.Services
             .AddTransient<TripDetailsPage>();
@@ -224,7 +236,7 @@ public static class MauiProgram
             return;
 
         border.Stroke = focused
-            ? Color.FromArgb("#3157D5")
-            : Color.FromArgb("#DCDFE3");
+            ? Color.FromArgb("#4A914D")
+            : Color.FromArgb("#DCE3D9");
     }
 }

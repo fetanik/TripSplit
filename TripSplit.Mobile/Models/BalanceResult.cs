@@ -128,6 +128,11 @@ public class SettlementPaymentRecord
     public string DateText =>
         UiFormat.Date(DateOnly.FromDateTime(PaidAt.UtcDateTime));
 
+    public string DisplayNote =>
+        string.IsNullOrWhiteSpace(Note) || Note.Trim() == CourseNote.Marker
+            ? string.Empty
+            : Note;
+
     public bool HasNote =>
-        !string.IsNullOrWhiteSpace(Note);
+        !string.IsNullOrWhiteSpace(DisplayNote);
 }

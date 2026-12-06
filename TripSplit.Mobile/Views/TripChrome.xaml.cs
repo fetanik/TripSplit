@@ -155,7 +155,7 @@ public partial class TripChrome : ContentView
             root.ColumnDefinitions.Count > 0)
         {
             root.ColumnDefinitions[0].Width = wide
-                ? new GridLength(248)
+                ? new GridLength(220)
                 : new GridLength(0);
         }
 
@@ -164,10 +164,10 @@ public partial class TripChrome : ContentView
 
         if (Find(this, "Topbar") is Grid topbar)
         {
-            topbar.HeightRequest = wide ? 74 : 64;
-            topbar.Padding = wide
-                ? new Thickness(28, 0)
-                : new Thickness(18, 0);
+            var showTopbar = !wide;
+            topbar.IsVisible = showTopbar;
+            topbar.HeightRequest = showTopbar ? 56 : 0;
+            topbar.Padding = new Thickness(16, 0);
         }
 
         Grid.SetColumn(_mainColumn, wide ? 1 : 0);
@@ -201,34 +201,30 @@ public partial class TripChrome : ContentView
         PaintNavigation();
     }
 
-    private Border CreateSidebarItem(
+    private Grid CreateSidebarItem(
         string id,
         string icon,
         string title,
         string route)
     {
-        var border = new Border
+        var marker = new BoxView
         {
-            Padding = new Thickness(14, 0),
-            HeightRequest = 48,
-            StrokeThickness = 0,
-            StrokeShape = new RoundRectangle
-            {
-                CornerRadius = 12
-            },
-            StyleId = "nav-" + id
+            WidthRequest = 0,
+            IsVisible = false,
+            Color = Colors.Transparent,
+            StyleId = "nav-marker-" + id
         };
 
-        border.Content = new HorizontalStackLayout
+        var content = new HorizontalStackLayout
         {
-            Spacing = 13,
+            Spacing = 12,
             Children =
             {
                 new LineIcon
                 {
                     Name = icon,
-                    WidthRequest = 20,
-                    HeightRequest = 20,
+                    WidthRequest = 18,
+                    HeightRequest = 18,
                     VerticalOptions = LayoutOptions.Center,
                     StyleId = "nav-icon-" + id
                 },
@@ -243,11 +239,30 @@ public partial class TripChrome : ContentView
             }
         };
 
+        var pill = new Border
+        {
+            StyleId = "nav-pill-" + id,
+            StrokeThickness = 0,
+            BackgroundColor = Colors.Transparent,
+            StrokeShape = new RoundRectangle { CornerRadius = 12 },
+            Padding = new Thickness(12, 0),
+            HeightRequest = 44,
+            Content = content
+        };
+
+        var item = new Grid
+        {
+            HeightRequest = 44,
+            StyleId = "nav-" + id
+        };
+        item.Add(marker);
+        item.Add(pill);
+
         var tap = new TapGestureRecognizer();
         tap.Tapped += async (_, _) =>
             await OpenSectionAsync(route);
-        border.GestureRecognizers.Add(tap);
-        return border;
+        item.GestureRecognizers.Add(tap);
+        return item;
     }
 
     private VerticalStackLayout CreateBottomItem(
@@ -311,18 +326,17 @@ public partial class TripChrome : ContentView
             ? "trips"
             : Section;
 
-        var activeColor = Color.FromArgb("#3157D5");
-        var idleColor = Color.FromArgb("#667184");
+        var activeColor = Colors.White;
+        var idleColor = Color.FromArgb("#757D75");
+        var bottomActive = Color.FromArgb("#4A914D");
 
         foreach (var section in Sections)
         {
             var selected = section.Id == active;
-            if (Find(this, "nav-" + section.Id) is Border border)
-            {
-                border.BackgroundColor = selected
-                    ? Color.FromArgb("#143157D5")
+            if (Find(this, "nav-pill-" + section.Id) is Border pill)
+                pill.BackgroundColor = selected
+                    ? Color.FromArgb("#4A914D")
                     : Colors.Transparent;
-            }
 
             if (Find(this, "nav-label-" + section.Id) is Label label)
                 label.TextColor = selected ? activeColor : idleColor;
@@ -331,10 +345,10 @@ public partial class TripChrome : ContentView
                 icon.IconColor = selected ? activeColor : idleColor;
 
             if (Find(this, "bottom-label-" + section.Id) is Label bottomLabel)
-                bottomLabel.TextColor = selected ? activeColor : Color.FromArgb("#8B94A0");
+                bottomLabel.TextColor = selected ? bottomActive : idleColor;
 
             if (Find(this, "bottom-icon-" + section.Id) is LineIcon bottomIcon)
-                bottomIcon.IconColor = selected ? activeColor : Color.FromArgb("#8B94A0");
+                bottomIcon.IconColor = selected ? bottomActive : idleColor;
         }
     }
 
@@ -360,9 +374,6 @@ public partial class TripChrome : ContentView
 
             if (Find(this, "UserInitial") is Label userInitial)
                 userInitial.Text = initial;
-
-            if (Find(this, "TopInitial") is Label topInitial)
-                topInitial.Text = initial;
         }
         catch (Exception)
         {
