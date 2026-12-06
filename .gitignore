@@ -6,8 +6,12 @@
 # dotenv files
 .env
 
-# Uploaded trip covers
-TripSplit.Api/wwwroot/uploads/
+# Uploaded trip covers. Licensed demonstration covers stay in the repository.
+TripSplit.Api/wwwroot/uploads/*
+!TripSplit.Api/wwwroot/uploads/trips/
+TripSplit.Api/wwwroot/uploads/trips/*
+!TripSplit.Api/wwwroot/uploads/trips/course-*.jpg
+!TripSplit.Api/wwwroot/uploads/trips/course-covers.txt
 
 # User-specific files
 *.rsuser
